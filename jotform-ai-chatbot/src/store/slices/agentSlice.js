@@ -1,7 +1,14 @@
+import { takeEvery } from 'redux-saga/effects';
+
+import {
+  apiUsePlatformAgent, getAIAgentsLimitExceeded, getPlatformAgent, updateAgent, updateAgentProperty
+} from '../../api';
 import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 import {
   DELETE_PLATFORM_AGENT, DISCONNECT_PLATFORM_AGENT, GET_PLATFORM_AGENT, LOGOUT_FROM_JOTFORM, USE_PLATFORM_AGENT
 } from './commonActions';
+import { CHECK_AI_CHATBOT_LIMITS, uiActionCreators } from './uiSlice';
 
 // Internal action types (only used within this slice)
 const SET_AGENT_NAME = 'SET_AGENT_NAME';
@@ -29,7 +36,7 @@ export const agentInitialState = {
 };
 
 // Agent slice reducer
-export const agentReducer = (state, action) => {
+export const agentReducer = (state = agentInitialState, action = {}) => {
   switch (action.type) {
     case SET_AGENT_NAME:
       return { ...state, agentName: action.payload.agentName };
@@ -170,3 +177,48 @@ export const agentActionCreators = {
     payload: { result }
   })
 };
+
+const readPlatformAgent = async (data, apiKey, shouldSkipFetch) => {
+  if (shouldSkipFetch) return { content: false };
+  const result = await getPlatformAgent(data, apiKey);
+  // Older servers report a missing connection as a successful false response.
+  if (data.agentID && (result === false || result?.content === false)) {
+    throw Object.assign(new Error('Connected agent unavailable'), { response: { status: 404 } });
+  }
+  return result;
+};
+
+const agentRequests = {
+  saveAgentIdentity: defineRequest('agent/saveAgentIdentity', (...args) => updateAgent(...args), [
+    agentActionCreators.updateAgentRequest,
+    agentActionCreators.updateAgentSuccess,
+    agentActionCreators.updateAgentError
+  ]),
+  saveAgentProperty: defineRequest('agent/saveAgentProperty', (...args) => updateAgentProperty(...args), [
+    agentActionCreators.updateAgentPropertyRequest,
+    agentActionCreators.updateAgentPropertySuccess,
+    agentActionCreators.updateAgentPropertyError
+  ]),
+  checkChatbotLimits: defineRequest('agent/checkChatbotLimits', (...args) => getAIAgentsLimitExceeded(...args), [
+    uiActionCreators.checkAIChatbotLimitsRequest,
+    uiActionCreators.checkAIChatbotLimitsSuccess,
+    uiActionCreators.checkAIChatbotLimitsError
+  ]),
+  connectPlatformAgent: defineRequest('agent/connectPlatformAgent', (data, apiKey) => apiUsePlatformAgent(data, apiKey), [
+    uiActionCreators.usePlatformAgentRequest,
+    uiActionCreators.usePlatformAgentSuccess,
+    uiActionCreators.usePlatformAgentError
+  ], (_, __, options) => [options]),
+  loadPlatformAgent: defineRequest('agent/loadPlatformAgent', readPlatformAgent, [
+    uiActionCreators.getPlatformAgentRequest,
+    uiActionCreators.getPlatformAgentSuccess,
+    uiActionCreators.getPlatformAgentError
+  ], (_, __, ___, step) => [step])
+};
+
+export const agentEffects = requestActions(agentRequests);
+
+export function* agentSaga() {
+  yield takeEvery(CHECK_AI_CHATBOT_LIMITS.ERROR, ({ payload }) => console.error('chatbot limits fetch error', payload));
+  yield* watchRequests(agentRequests);
+}

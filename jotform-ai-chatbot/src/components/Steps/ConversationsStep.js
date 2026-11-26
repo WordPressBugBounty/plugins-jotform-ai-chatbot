@@ -2,7 +2,7 @@ import React, {
   useCallback, useEffect, useMemo, useRef, useState
 } from 'react';
 
-import { fetchChats, fetchConversations, saveInstallment } from '../../api';
+import { saveInstallment } from '../../api';
 import { ALL_TEXTS, DYNAMIC_TEXTS } from '../../constants';
 import { useInfiniteScroll, useWizard } from '../../hooks';
 import { ACTION_CREATORS } from '../../store';
@@ -12,7 +12,7 @@ import { IconExclamationCircleFilled } from '../UI/Icon';
 
 const ConversationsStep = () => {
   const {
-    dispatch, asyncDispatch, state
+    dispatch, state
   } = useWizard();
 
   const {
@@ -55,14 +55,9 @@ const ConversationsStep = () => {
   }, [conversationItems, chatItems]);
 
   // fetch conversations
-  const getConversations = useCallback(async () => {
+  const getConversations = useCallback(() => {
     const data = { conversationsLimit: CONVERSATIONS_LIMIT, lastUUID };
-    await asyncDispatch(
-      () => fetchConversations(previewAgentId, activeViewId, data, PROVIDER_API_KEY),
-      ACTION_CREATORS.fetchConversationsRequest,
-      ACTION_CREATORS.fetchConversationsSuccess,
-      ACTION_CREATORS.fetchConversationsError
-    );
+    dispatch(ACTION_CREATORS.loadConversations(previewAgentId, activeViewId, data, PROVIDER_API_KEY));
   }, [previewAgentId, lastUUID]);
 
   // initial fetch
@@ -79,16 +74,11 @@ const ConversationsStep = () => {
   });
 
   useEffect(() => {
-    const getChats = async () => {
+    const getChats = () => {
       if (!conversationItems.length || allConversationsFetched) return;
       const lastGroup = conversationItems.slice(conversationItems.length > CONVERSATIONS_LIMIT ? conversationItems.length - CONVERSATIONS_LIMIT : 0);
       const conversationIds = lastGroup.map(conv => conv.id);
-      await asyncDispatch(
-        () => fetchChats(previewAgentId, activeViewId, conversationIds, PROVIDER_API_KEY),
-        ACTION_CREATORS.fetchChatsRequest,
-        ACTION_CREATORS.fetchChatsSuccess,
-        ACTION_CREATORS.fetchChatsError
-      );
+      dispatch(ACTION_CREATORS.loadChats(previewAgentId, activeViewId, conversationIds, PROVIDER_API_KEY));
     };
     getChats();
   }, [conversationItems]);

@@ -5,7 +5,6 @@ import debounce from 'lodash/debounce';
 
 import '../../styles/chat-guidelines.scss';
 
-import { updateAgentProperty } from '../../api';
 import { ALL_TEXTS, DELETE_INSTRUCTION_DEBOUNCE_TIMEOUT } from '../../constants';
 import { useEffectIgnoreFirst, useWizard } from '../../hooks';
 import { ACTION_CREATORS } from '../../store';
@@ -16,7 +15,7 @@ import { IconPlusSquareFilled, IconTrashFilled } from '../UI/Icon';
 import Input from '../UI/Input';
 
 const ChatGuidelines = () => {
-  const { state, asyncDispatch, dispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const lastInputRef = useRef();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -49,14 +48,9 @@ const ChatGuidelines = () => {
     scrollToBottom(aiPersonaWrapper);
   }, [instructions]);
 
-  const updateInstructions = async guidelinesData => {
+  const updateInstructions = guidelinesData => {
     const data = { prop: 'persona', type: 'agent', value: prepareInstructionsForUpdate(guidelinesData) };
-    await asyncDispatch(
-      () => updateAgentProperty(previewAgentId, data, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentPropertyRequest,
-      ACTION_CREATORS.updateAgentPropertySuccess,
-      ACTION_CREATORS.updateAgentPropertyError
-    );
+    dispatch(ACTION_CREATORS.saveAgentProperty(previewAgentId, data, PROVIDER_API_KEY));
   };
 
   const debouncedUpdateInstructions = useCallback(debounce(updateInstructions, DELETE_INSTRUCTION_DEBOUNCE_TIMEOUT), []);

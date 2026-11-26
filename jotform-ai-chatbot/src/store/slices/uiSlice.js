@@ -1,7 +1,6 @@
-import { reinitializeRequestLayer } from '../../api';
-import { EU_PROVIDER_API_URL, EU_PROVIDER_URL, STEPS } from '../../constants';
+import { STEPS } from '../../constants';
 import { SETTINGS_TABS } from '../../constants/wizard';
-import { isSettingsPage, platformSettings as platformSettingsSingleton, removeStepFromQueryParams } from '../../utils';
+import { isSettingsPage } from '../../utils';
 import { generatePromiseActionType } from '../actionTypes';
 import {
   DELETE_PLATFORM_AGENT, DISCONNECT_PLATFORM_AGENT, FETCH_USER, GET_PLATFORM_AGENT, LOGOUT_FROM_JOTFORM, USE_PLATFORM_AGENT
@@ -15,7 +14,7 @@ const SET_INITAL_LOADING = 'SET_INITAL_LOADING';
 const SET_GET_PLATFORM_AGENT_ONCE = 'SET_GET_PLATFORM_AGENT_ONCE';
 const SET_ACTIVE_SETTINGS_TAB = 'SET_ACTIVE_SETTINGS_TAB';
 
-const CHECK_AI_CHATBOT_LIMITS = generatePromiseActionType('CHECK_AI_CHATBOT_LIMITS');
+export const CHECK_AI_CHATBOT_LIMITS = generatePromiseActionType('CHECK_AI_CHATBOT_LIMITS');
 
 // Initial state for UI-related state
 export const uiInitialState = {
@@ -32,7 +31,7 @@ export const uiInitialState = {
 };
 
 // UI slice reducer
-export const uiReducer = (state, action) => {
+export const uiReducer = (state = uiInitialState, action = {}) => {
   switch (action.type) {
     case SET_STEP:
       return { ...state, step: action.payload.step };
@@ -57,7 +56,7 @@ export const uiReducer = (state, action) => {
       return {
         ...state,
         isInitialLoading: false,
-        step: isSettingsPage() ? STEPS.SETTINGS : state.step,
+        step: action.meta?.isSettingsPage ? STEPS.SETTINGS : state.step,
         platformAgentError: lookupError?.response?.status || lookupError?.data?.responseCode || 503
       };
 
@@ -74,7 +73,7 @@ export const uiReducer = (state, action) => {
       if (content === false) {
         return {
           ...state,
-          step: isSettingsPage() ? STEPS.SETTINGS : STEPS.USECASE_SELECTION,
+          step: action.meta?.isSettingsPage ? STEPS.SETTINGS : STEPS.USECASE_SELECTION,
           isUseAgentLoading: false,
           isInitialLoading: false,
           platformAgentError: null
@@ -106,20 +105,7 @@ export const uiReducer = (state, action) => {
       };
 
     case FETCH_USER.ERROR:
-      let errorState = {};
-      const errorData = action.payload.result?.data;
-      if (errorData?.responseCode === 301 && errorData.location?.includes('eu-api')) {
-        platformSettingsSingleton.PROVIDER_URL = EU_PROVIDER_URL;
-        platformSettingsSingleton.PROVIDER_API_URL = EU_PROVIDER_API_URL;
-        reinitializeRequestLayer();
-        errorState = {};
-      }
-      return {
-        ...state,
-        step: STEPS.INITIAL,
-        isInitialLoading: false,
-        ...errorState
-      };
+      return { ...state, step: STEPS.INITIAL, isInitialLoading: false };
 
     case CHECK_AI_CHATBOT_LIMITS.REQUEST:
       return state;
@@ -130,13 +116,8 @@ export const uiReducer = (state, action) => {
       }
       return state;
 
-    case CHECK_AI_CHATBOT_LIMITS.ERROR:
-      console.error('chatbot limits fetch error', action.payload);
-      return state;
-
     case DELETE_PLATFORM_AGENT.SUCCESS:
     case DISCONNECT_PLATFORM_AGENT:
-      removeStepFromQueryParams();
       return {
         ...state,
         step: STEPS.USECASE_SELECTION,
@@ -214,7 +195,8 @@ export const uiActionCreators = {
 
   usePlatformAgentSuccess: result => ({
     type: USE_PLATFORM_AGENT.SUCCESS,
-    payload: { result }
+    payload: { result },
+    meta: { isSettingsPage: isSettingsPage() }
   }),
 
   usePlatformAgentError: (result, { tryOnce }) => ({
@@ -228,12 +210,14 @@ export const uiActionCreators = {
 
   getPlatformAgentSuccess: (result, step) => ({
     type: GET_PLATFORM_AGENT.SUCCESS,
-    payload: { result, step }
+    payload: { result, step },
+    meta: { isSettingsPage: isSettingsPage() }
   }),
 
   getPlatformAgentError: (result) => ({
     type: GET_PLATFORM_AGENT.ERROR,
-    payload: { result }
+    payload: { result },
+    meta: { isSettingsPage: isSettingsPage() }
   }),
 
   setActiveSettingsTab: (tab) => ({

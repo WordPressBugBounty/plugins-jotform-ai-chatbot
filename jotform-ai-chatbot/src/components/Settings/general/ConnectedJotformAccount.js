@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 
-import { interactWithPlatform, saveInstallment } from '../../../api';
+import { saveInstallment } from '../../../api';
 import { ALL_TEXTS } from '../../../constants';
 import { useWizard } from '../../../hooks';
-import { ACTION_CREATORS } from '../../../store';
+import { ACTION_CREATORS, waitForRequest } from '../../../store';
 import { toggleSettingsItems } from '../../../utils';
 import LogoutModal from '../../LogoutModal';
 import Button from '../../UI/Button';
 
 const ConnectedJotformAccount = () => {
-  const { state, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   const { user, isLogoutLoading } = state;
@@ -17,12 +17,7 @@ const ConnectedJotformAccount = () => {
   const logoutFromJotform = async () => {
     saveInstallment('logout');
     const data = { action: 'update', key: 'logout' };
-    await asyncDispatch(
-      () => interactWithPlatform(data),
-      ACTION_CREATORS.logoutFromJotformRequest,
-      ACTION_CREATORS.logoutFromJotformSuccess,
-      ACTION_CREATORS.logoutFromJotformError
-    );
+    await waitForRequest(dispatch, ACTION_CREATORS.logoutFromJotform(data));
     setIsLogoutModalOpen(false);
     toggleSettingsItems({ action: 'hide' });
   };

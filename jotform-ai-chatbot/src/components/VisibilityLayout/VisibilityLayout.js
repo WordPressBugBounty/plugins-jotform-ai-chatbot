@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { saveInstallment, updateAgentProperty } from '../../api';
+import { saveInstallment } from '../../api';
 import {
   ALL_TEXTS, AUTO_OPEN_CHAT_VALUES, CUSTOMIZATION_KEYS, OPEN_BY_DEFAULT_OPTIONS, POSITION, VERBAL_TOGGLE, VISIBILITY_LAYOUT
 } from '../../constants';
@@ -12,15 +12,10 @@ import Radio from '../UI/Radio';
 import Toggle from '../UI/Toggle';
 
 const VisibilityLayout = () => {
-  const { state, dispatch, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
-    step,
-    previewAgentId,
-    customizations,
-    platformSettings: {
-      PROVIDER_API_KEY
-    }
+    step, customizations
   } = state;
 
   const {
@@ -35,42 +30,28 @@ const VisibilityLayout = () => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
-  const updateCustomization = async ({ key, value }) => {
-    let updatedCustomizations = { ...customizations, [key]: value };
-    if (key === CUSTOMIZATION_KEYS.LAYOUT && value === VISIBILITY_LAYOUT.EXTENDED.value) {
-      updatedCustomizations = { ...updatedCustomizations, [CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT]: AUTO_OPEN_CHAT_VALUES.NEVER };
-      dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT, AUTO_OPEN_CHAT_VALUES.NEVER));
-    }
-    await asyncDispatch(
-      () => updateAgentProperty(previewAgentId, { prop: 'popover', type: 'embed', value: JSON.stringify(updatedCustomizations) }, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentPropertyRequest,
-      ACTION_CREATORS.updateAgentPropertySuccess,
-      ACTION_CREATORS.updateAgentPropertyError
-    );
-  };
-
   const handleChangeLayout = newLayout => {
     if (newLayout === selectedLayout) return;
     setSelectedLayout(newLayout);
-    dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.LAYOUT, newLayout));
-    updateCustomization({ key: CUSTOMIZATION_KEYS.LAYOUT, value: newLayout });
+    const patch = { [CUSTOMIZATION_KEYS.LAYOUT]: newLayout };
+    if (newLayout === VISIBILITY_LAYOUT.EXTENDED.value) {
+      patch[CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT] = AUTO_OPEN_CHAT_VALUES.NEVER;
+    }
+    dispatch(ACTION_CREATORS.updatePopover(patch));
     saveInstallment(`layout_${newLayout}`);
   };
 
   const handleChangePulsing = value => {
     const verbalVal = value ? VERBAL_TOGGLE.YES : VERBAL_TOGGLE.NO;
-    dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.PULSE, verbalVal));
-    updateCustomization({ key: CUSTOMIZATION_KEYS.PULSE, value: verbalVal });
+    dispatch(ACTION_CREATORS.updatePopover({ [CUSTOMIZATION_KEYS.PULSE]: verbalVal }));
   };
 
   const handleChangePosition = value => {
-    dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.POSITION, value));
-    updateCustomization({ key: CUSTOMIZATION_KEYS.POSITION, value });
+    dispatch(ACTION_CREATORS.updatePopover({ [CUSTOMIZATION_KEYS.POSITION]: value }));
   };
 
   const handleOpenByDefaultChange = value => {
-    dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT, value));
-    updateCustomization({ key: CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT, value });
+    dispatch(ACTION_CREATORS.updatePopover({ [CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT]: value }));
   };
 
   return (

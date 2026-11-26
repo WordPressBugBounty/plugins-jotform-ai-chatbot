@@ -1,4 +1,8 @@
+import {
+  addMaterial, bulkDeleteMaterial, deleteMaterial, fetchMaterials, updateMaterial
+} from '../../api';
 import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 import { ADD_MATERIAL, GET_PLATFORM_AGENT, USE_PLATFORM_AGENT } from './commonActions';
 
 // Internal action types (only used within this slice)
@@ -14,7 +18,7 @@ export const materialInitialState = {
 };
 
 // Material slice reducer
-export const materialReducer = (state, action) => {
+export const materialReducer = (state = materialInitialState, action = {}) => {
   switch (action.type) {
     case FETCH_MATERIALS.REQUEST:
       return { ...state, materialsLoading: true };
@@ -162,3 +166,37 @@ export const materialActionCreators = {
     type: BULK_DELETE_MATERIAL.ERROR
   })
 };
+
+const materialRequests = {
+  loadMaterials: defineRequest('material/loadMaterials', (...args) => fetchMaterials(...args), [
+    materialActionCreators.fetchMaterialsRequest,
+    materialActionCreators.fetchMaterialsSuccess,
+    materialActionCreators.fetchMaterialsError
+  ]),
+  addMaterial: defineRequest('material/addMaterial', (...args) => addMaterial(...args), [
+    materialActionCreators.addMaterialRequest,
+    materialActionCreators.addMaterialSuccess,
+    materialActionCreators.addMaterialError
+  ]),
+  editMaterial: defineRequest('material/editMaterial', (...args) => updateMaterial(...args), [
+    materialActionCreators.updateMaterialRequest,
+    materialActionCreators.updateMaterialSuccess,
+    materialActionCreators.updateMaterialError
+  ]),
+  removeMaterial: defineRequest('material/removeMaterial', (agentId, materialId, apiKey) => deleteMaterial(agentId, materialId, apiKey), [
+    materialActionCreators.deleteMaterialRequest,
+    materialActionCreators.deleteMaterialSuccess,
+    materialActionCreators.deleteMaterialError
+  ], (_, materialId) => [materialId]),
+  removeMaterials: defineRequest('material/removeMaterials', (agentId, materialIds, apiKey) => bulkDeleteMaterial(agentId, materialIds, apiKey), [
+    materialActionCreators.bulkDeleteMaterialRequest,
+    materialActionCreators.bulkDeleteMaterialSuccess,
+    materialActionCreators.bulkDeleteMaterialError
+  ], (_, materialIds) => [materialIds])
+};
+
+export const materialEffects = requestActions(materialRequests);
+
+export function* materialSaga() {
+  yield* watchRequests(materialRequests);
+}

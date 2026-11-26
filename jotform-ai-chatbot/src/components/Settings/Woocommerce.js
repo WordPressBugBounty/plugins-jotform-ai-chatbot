@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
 
-import {
-  disconnectWoocommerceStore as disconnectWoocommerceStoreReq,
-  getWoocommerceSettings as getWoocommerceSettingsReq,
-  setWoocommerceSettings as setWoocommerceSettingsReq,
-  updateWoocommerceSettings as updateWoocommerceSettingsReq
-} from '../../api';
 import { ALL_TEXTS } from '../../constants';
 import { useEffectIgnoreFirst, useWizard } from '../../hooks';
 import { ACTION_CREATORS } from '../../store';
@@ -18,7 +12,7 @@ import StoreConnection from './woocommerce/StoreConnection';
 
 const Woocommerce = () => {
   const {
-    dispatch, asyncDispatch, state
+    dispatch, state
   } = useWizard();
 
   const {
@@ -45,7 +39,7 @@ const Woocommerce = () => {
   }, [invalidCredentialsError]);
 
   const setWoocommerceSettings = useCallback(
-    async ({ key = '', secret = '' } = {}) => {
+    ({ key = '', secret = '' } = {}) => {
       const data = {
         ...(key && { consumerKey: key }),
         ...(secret && { consumerSecret: secret }),
@@ -53,53 +47,33 @@ const Woocommerce = () => {
         agentId: previewAgentId,
         integrationOptions
       };
-      await asyncDispatch(
-        () => setWoocommerceSettingsReq(data, PROVIDER_API_KEY),
-        ACTION_CREATORS.setWoocommerceSettingsRequest,
-        ACTION_CREATORS.setWoocommerceSettingsSuccess,
-        ACTION_CREATORS.setWoocommerceSettingsError
-      );
+      dispatch(ACTION_CREATORS.connectWoocommerce(data, PROVIDER_API_KEY));
     },
     [consumerKey, previewAgentId, integrationOptions]
   );
 
   const updateWoocommerceSettings = useCallback(
-    async () => {
+    () => {
       const data = {
         storeUrl: window.location.hostname,
         integrationOptions
       };
-      await asyncDispatch(
-        () => updateWoocommerceSettingsReq(previewAgentId, data, PROVIDER_API_KEY),
-        ACTION_CREATORS.setWoocommerceSettingsRequest,
-        ACTION_CREATORS.setWoocommerceSettingsSuccess,
-        ACTION_CREATORS.setWoocommerceSettingsError
-      );
+      dispatch(ACTION_CREATORS.saveWoocommerceOptions(previewAgentId, data, PROVIDER_API_KEY));
     },
     [previewAgentId, integrationOptions]
   );
 
-  const getWoocommerceSettings = useCallback(async () => {
+  const getWoocommerceSettings = useCallback(() => {
     if (!PLATFORM_WOOCOMMERCE_AVAILABLE) return;
-    await asyncDispatch(
-      () => getWoocommerceSettingsReq(previewAgentId, window.location.hostname, PROVIDER_API_KEY),
-      ACTION_CREATORS.getWoocommerceSettingsRequest,
-      ACTION_CREATORS.getWoocommerceSettingsSuccess,
-      ACTION_CREATORS.getWoocommerceSettingsError
-    );
+    dispatch(ACTION_CREATORS.loadWoocommerceSettings(previewAgentId, window.location.hostname, PROVIDER_API_KEY));
   }, [previewAgentId, PLATFORM_WOOCOMMERCE_AVAILABLE]);
 
-  const disconnectWoocommerceStore = useCallback(async () => {
+  const disconnectWoocommerceStore = useCallback(() => {
     const data = {
       storeUrl: window.location.hostname,
       agentId: previewAgentId
     };
-    await asyncDispatch(
-      () => disconnectWoocommerceStoreReq(data, PROVIDER_API_KEY),
-      ACTION_CREATORS.disconnectWoocommerceStoreRequest,
-      ACTION_CREATORS.disconnectWoocommerceStoreSuccess,
-      ACTION_CREATORS.disconnectWoocommerceStoreError
-    );
+    dispatch(ACTION_CREATORS.disconnectWoocommerce(data, PROVIDER_API_KEY));
   }, [previewAgentId]);
 
   useEffect(() => {

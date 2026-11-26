@@ -1,11 +1,23 @@
-import { getAvatarIdFromUrl, isValidJotformUrl, normalizeAvatarProps } from '../../utils';
+import {
+  call, fork, put, select, take
+} from 'redux-saga/effects';
+
+import {
+  getAllAgents, getAvatars, updateAgent, updateAgentProperty
+} from '../../api';
+import {
+  getAvatarIdFromUrl, isValidJotformUrl, normalizeAvatarProps, prepareAvatarPayload, swapItem
+} from '../../utils';
 import { generatePromiseActionType } from '../actionTypes';
+import { createAgentSaveQueue } from '../queueByAgent';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
+import { agentActionCreators } from './agentSlice';
 import { GET_PLATFORM_AGENT, USE_PLATFORM_AGENT } from './commonActions';
 
 // Internal action types (only used within this slice)
 const GET_AVATARS = generatePromiseActionType('GET_AVATARS');
 const GET_ALL_AGENTS = generatePromiseActionType('GET_ALL_AGENTS');
-const SET_AVATARS = 'SET_AVATARS';
+const SELECT_AVATAR = 'avatar/SELECT_AVATAR';
 const RESET_AVATARS = 'RESET_AVATARS';
 
 // Default avatar object
@@ -27,7 +39,7 @@ export const avatarInitialState = {
 };
 
 // Avatar slice reducer
-export const avatarReducer = (state, action) => {
+export const avatarReducer = (state = avatarInitialState, action = {}) => {
   switch (action.type) {
     case GET_AVATARS.REQUEST:
       return { ...state, areAvatarsLoading: true };
@@ -51,12 +63,14 @@ export const avatarReducer = (state, action) => {
         areAvatarsLoading: false
       };
 
-    case SET_AVATARS:
-      return {
-        ...state,
-        avatars: [...action.payload.avatars],
-        selectedAvatar: action.payload.selectedAvatar
-      };
+    case SELECT_AVATAR: {
+      const selectedAvatar = action.payload;
+      const availableAvatars = state.avatars.filter(avatar => !avatar.customAvatar);
+      const avatars = selectedAvatar.customAvatar
+        ? [selectedAvatar, ...availableAvatars]
+        : swapItem([...state.avatars], selectedAvatar.id).filter(avatar => !avatar.customAvatar);
+      return { ...state, avatars, selectedAvatar };
+    }
 
     case RESET_AVATARS:
       return {
@@ -139,10 +153,7 @@ export const avatarActionCreators = {
     payload: { result }
   }),
 
-  setAvatars: (avatars, selectedAvatar) => ({
-    type: SET_AVATARS,
-    payload: { avatars, selectedAvatar }
-  }),
+  selectAvatar: avatar => ({ type: SELECT_AVATAR, payload: avatar }),
 
   resetAvatars: () => ({
     type: RESET_AVATARS
@@ -161,3 +172,68 @@ export const avatarActionCreators = {
     type: GET_ALL_AGENTS.ERROR
   })
 };
+
+function* persistAvatar(edit, isLatest) {
+  const {
+    agentId, apiKey, avatar, agentRole
+  } = edit;
+  yield put(agentActionCreators.updateAgentPropertyRequest());
+
+  try {
+    const results = yield call(() => {
+      const updates = [updateAgentProperty(agentId, prepareAvatarPayload(avatar), apiKey)];
+      if (!avatar.customAvatar) {
+        updates.push(updateAgent(agentId, {
+          name: avatar.avatarName, title: `${avatar.avatarName}: ${agentRole}`
+        }, apiKey));
+      }
+      return Promise.allSettled(updates);
+    });
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
+    const currentAgent = yield select(state => state.agent.previewAgentId);
+    yield put(agentActionCreators.updateAgentPropertySuccess(results[0].value, {
+      isAvatar: isLatest() && currentAgent === agentId,
+      agentName: avatar.avatarName
+    }));
+  } catch (error) {
+    yield put(agentActionCreators.updateAgentPropertyError(error));
+  }
+}
+
+function* watchAvatarEdits() {
+  const enqueue = createAgentSaveQueue();
+
+  while (true) {
+    const { payload: avatar } = yield take(SELECT_AVATAR);
+    const { agent, platform } = yield select();
+    const { previewAgentId: agentId, agentRole } = agent;
+    const { PROVIDER_API_KEY: apiKey } = platform.platformSettings;
+    if (agentId && apiKey) {
+      const edit = {
+        agentId, apiKey, avatar, agentRole
+      };
+      yield* enqueue(agentId, persistAvatar.bind(null, edit));
+    }
+  }
+}
+
+const avatarRequests = {
+  loadAvatars: defineRequest('avatar/loadAvatars', (...args) => getAvatars(...args), [
+    avatarActionCreators.getAvatarsRequest,
+    avatarActionCreators.getAvatarsSuccess,
+    avatarActionCreators.getAvatarsError
+  ]),
+  loadAllAgents: defineRequest('avatar/loadAllAgents', (...args) => getAllAgents(...args), [
+    avatarActionCreators.getAllAgentsRequest,
+    avatarActionCreators.getAllAgentsSuccess,
+    avatarActionCreators.getAllAgentsError
+  ])
+};
+
+export const avatarEffects = requestActions(avatarRequests);
+
+export function* avatarSaga() {
+  yield fork(watchAvatarEdits);
+  yield* watchRequests(avatarRequests);
+}

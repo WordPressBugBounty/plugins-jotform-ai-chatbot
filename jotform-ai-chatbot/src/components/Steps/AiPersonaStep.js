@@ -5,13 +5,13 @@ import debounce from 'lodash/debounce';
 
 import '../../styles/chattiness.scss';
 
-import { saveInstallment, updateAgent, updateAgentProperty } from '../../api';
+import { saveInstallment } from '../../api';
 import {
-  ALL_TEXTS, CHATTINESS_LEVELS, CUSTOMIZATION_KEYS, GREETING_TEXT_REQ_DEBOUNCE_TIMEOUT,
+  ALL_TEXTS, CHATTINESS_LEVELS, CUSTOMIZATION_KEYS,
   LANGUAGES, TONE_OF_VOICES, VERBAL_TOGGLE, VISIBILITY_LAYOUT, WRITING_DEBOUNCE_TIMEOUT
 } from '../../constants';
 import { useHideGreetingTooltip, useWizard } from '../../hooks';
-import { ACTION_CREATORS } from '../../store';
+import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { toCamelCase } from '../../utils';
 import Avatar from '../Avatar';
 import { ChatGuidelines } from '../ChatGuidelines';
@@ -22,7 +22,7 @@ import Toggle from '../UI/Toggle';
 
 const AiPersonaStep = () => {
   const {
-    asyncDispatch, state, dispatch
+    state, dispatch
   } = useWizard();
 
   const indexToPercentage = index => `${(Number(index) - 1) * (100 / (CHATTINESS_LEVELS.length - 1))}%`;
@@ -45,7 +45,6 @@ const AiPersonaStep = () => {
 
   const [agentNameState, setAgentNameState] = useState(agentName);
   const [agentRoleState, setAgentRoleState] = useState(agentRole);
-  const [greetingMessageState, setGreetingMessageState] = useState(greetingMessage);
 
   useEffect(() => {
     setAgentNameState(agentName);
@@ -59,12 +58,7 @@ const AiPersonaStep = () => {
 
   // agent name
   const updateAgentName = async value => {
-    await asyncDispatch(
-      () => updateAgent(previewAgentId, { name: value }, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentRequest,
-      ACTION_CREATORS.updateAgentSuccess,
-      ACTION_CREATORS.updateAgentError
-    );
+    await waitForRequest(dispatch, ACTION_CREATORS.saveAgentIdentity(previewAgentId, { name: value }, PROVIDER_API_KEY));
     dispatch(ACTION_CREATORS.setAgentName(value));
   };
 
@@ -76,41 +70,18 @@ const AiPersonaStep = () => {
   };
 
   // greeting message
-  const updateCustomization = async ({ key, value }) => {
-    const updatedCustomizations = { ...customizations, [key]: value };
-    await asyncDispatch(
-      () => updateAgentProperty(previewAgentId, { prop: 'popover', type: 'embed', value: JSON.stringify(updatedCustomizations) }, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentPropertyRequest,
-      ACTION_CREATORS.updateAgentPropertySuccess,
-      ACTION_CREATORS.updateAgentPropertyError
-    );
-  };
-
-  const updateGreetingText = value => {
-    dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.GREETING_MESSAGE, value));
-    updateCustomization({ key: CUSTOMIZATION_KEYS.GREETING_MESSAGE, value });
-  };
-
-  const debouncedUpdateCustomization = useCallback(debounce(updateGreetingText, GREETING_TEXT_REQ_DEBOUNCE_TIMEOUT), []);
   const handleChangeGreetingText = value => {
-    setGreetingMessageState(value);
-    debouncedUpdateCustomization(value);
+    dispatch(ACTION_CREATORS.updatePopover({ [CUSTOMIZATION_KEYS.GREETING_MESSAGE]: value }));
   };
 
   const handleChangeGreeting = value => {
     const verbalVal = value ? VERBAL_TOGGLE.YES : VERBAL_TOGGLE.NO;
-    dispatch(ACTION_CREATORS.updateCustomization(CUSTOMIZATION_KEYS.GREETING, verbalVal));
-    updateCustomization({ key: CUSTOMIZATION_KEYS.GREETING, value: verbalVal });
+    dispatch(ACTION_CREATORS.updatePopover({ [CUSTOMIZATION_KEYS.GREETING]: verbalVal }));
   };
 
   // agent role & chattiness
   const updateAgentProp = async (prop, value) => {
-    await asyncDispatch(
-      () => updateAgentProperty(previewAgentId, { prop, type: 'agent', value }, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentPropertyRequest,
-      ACTION_CREATORS.updateAgentPropertySuccess,
-      ACTION_CREATORS.updateAgentPropertyError
-    );
+    await waitForRequest(dispatch, ACTION_CREATORS.saveAgentProperty(previewAgentId, { prop, type: 'agent', value }, PROVIDER_API_KEY));
     if (prop === 'chattiness') dispatch(ACTION_CREATORS.setAgentChattiness(value));
     if (prop === 'language') dispatch(ACTION_CREATORS.setAgentLanguage(value));
     if (prop === 'tone') dispatch(ACTION_CREATORS.setAgentToneOfVoice(value));
@@ -241,7 +212,7 @@ const AiPersonaStep = () => {
             </div>
             <Input
               maxLength={80}
-              value={greetingMessageState}
+              value={greetingMessage}
               placeholder={ALL_TEXTS.HOW_CAN_I_HELP_YOU}
               onChange={e => handleChangeGreetingText(e.target.value)}
               disabled={!greetingBool}

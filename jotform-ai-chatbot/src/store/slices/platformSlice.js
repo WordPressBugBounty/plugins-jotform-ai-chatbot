@@ -1,29 +1,29 @@
-import { reinitializeRequestLayer } from '../../api';
-import { DEVICES, VISIBILITY_TOGGLE } from '../../constants';
-import { platformSettings as platformSettingsSingleton, removeStepFromQueryParams } from '../../utils';
-import { generatePromiseActionType } from '../actionTypes';
 import {
-  DELETE_PLATFORM_AGENT, DISCONNECT_PLATFORM_AGENT, GET_PLATFORM_AGENT, LOGOUT_FROM_JOTFORM, USE_PLATFORM_AGENT
+  call, put, select, takeEvery, takeLeading
+} from 'redux-saga/effects';
+
+import { interactWithPlatform, reinitializeRequestLayer } from '../../api';
+import { initializePlatformLayer } from '../../api/platformLayerSingleton';
+import { EU_PROVIDER_API_URL, EU_PROVIDER_URL } from '../../constants';
+import {
+  awaitFor, cleanParams, createEmbed, platformSettings as platformSettingsSingleton, removeStepFromQueryParams, toggleSettingsItems
+} from '../../utils';
+import { consumeLoginState, LOGIN_STATE_PARAM } from '../../utils/loginState';
+import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
+import {
+  DELETE_PLATFORM_AGENT, DISCONNECT_PLATFORM_AGENT, FETCH_USER, GET_PLATFORM_AGENT, GET_PLATFORM_SETTINGS, LOGOUT_FROM_JOTFORM, USE_PLATFORM_AGENT
 } from './commonActions';
+import { defaultSelectedPages } from './visibilitySlice';
 
 // Internal action types (only used within this slice)
-const GET_PLATFORM_SETTINGS = generatePromiseActionType('GET_PLATFORM_SETTINGS');
 const PUBLISH_AGENT = generatePromiseActionType('PUBLISH_AGENT');
 const SAVE_PROVIDER_API_KEY = generatePromiseActionType('SAVE_PROVIDER_API_KEY');
-const SAVE_PLATFORM_AGENT_PAGES = generatePromiseActionType('SAVE_PLATFORM_AGENT_PAGES');
 
+const BOOTSTRAP_PLATFORM = 'platform/BOOTSTRAP';
 const SET_IS_PUBLISHED = 'SET_IS_PUBLISHED';
 const SET_PLATFORM_SETTINGS = 'SET_PLATFORM_SETTINGS';
-const SET_SELECTED_PAGES = 'SET_SELECTED_PAGES';
-const SET_VISIBLE_DEVICE = 'SET_VISIBLE_DEVICE';
 const UNAUTHORIZED_API_KEY = 'UNAUTHORIZED_API_KEY';
-
-// Default selected pages
-const defaultSelectedPages = {
-  showOn: [],
-  hideOn: [],
-  active: VISIBILITY_TOGGLE.SHOW_ON.value
-};
 
 // Initial state for platform domain
 export const platformInitialState = {
@@ -31,10 +31,7 @@ export const platformInitialState = {
   isInitialPlatformSettingsReady: false,
   isPublishLoading: false,
   isDeletePlatformAgentLoading: false,
-  isSavePlatformAgentPagesLoading: false,
-  selectedPages: defaultSelectedPages,
   platformSettings: { ...platformSettingsSingleton },
-  visibleDevice: DEVICES[0].value,
   isPublished: false,
   errorMessage: '',
   isLogoutLoading: false,
@@ -42,40 +39,17 @@ export const platformInitialState = {
 };
 
 // Platform slice reducer
-export const platformReducer = (state, action) => {
+export const platformReducer = (state = platformInitialState, action = {}) => {
   switch (action.type) {
     case GET_PLATFORM_SETTINGS.REQUEST:
       return { ...state, isPlatformSettingsLoading: true };
 
     case GET_PLATFORM_SETTINGS.SUCCESS:
       const data = action.payload.result?.data;
-      // Update singleton settings
-      platformSettingsSingleton.PROVIDER_API_KEY = data.PROVIDER_API_KEY;
-      platformSettingsSingleton.PROVIDER_API_URL = data.PROVIDER_API_URL;
-      platformSettingsSingleton.PROVIDER_URL = data.PROVIDER_URL;
-      platformSettingsSingleton.PLATFORM = data.PLATFORM;
-      platformSettingsSingleton.PLATFORM_URL = data.PLATFORM_URL;
-      platformSettingsSingleton.PLATFORM_DOMAIN = data.PLATFORM_DOMAIN;
-      platformSettingsSingleton.PLATFORM_AGENT_ID = data.PLATFORM_AGENT_ID || '';
-      platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = data.PLATFORM_AGENT_DISCONNECTED || false;
-      platformSettingsSingleton.PLATFORM_PAGES = data.PLATFORM_PAGES;
-      platformSettingsSingleton.PLATFORM_CHATBOT_PAGES = data.PLATFORM_CHATBOT_PAGES;
-      platformSettingsSingleton.PLATFORM_PAGE_CONTENTS = data.PLATFORM_PAGE_CONTENTS;
-      platformSettingsSingleton.PLATFORM_PREVIEW_URL = data.PLATFORM_PREVIEW_URL;
-      platformSettingsSingleton.PLATFORM_KNOWLEDGE_BASE = data.PLATFORM_KNOWLEDGE_BASE;
-      platformSettingsSingleton.PLATFORM_DEVICE = data.PLATFORM_DEVICE;
-      platformSettingsSingleton.PLATFORM_CHATBOT_PUBLISHED = data.PLATFORM_CHATBOT_PUBLISHED;
-      platformSettingsSingleton.PLATFORM_PLUGIN_VERSION = data.PLATFORM_PLUGIN_VERSION;
-      platformSettingsSingleton.PLATFORM_WOOCOMMERCE_AVAILABLE = data.PLATFORM_WOOCOMMERCE_AVAILABLE;
-      platformSettingsSingleton.PLATFORM_PERMALINK_STRUCTURE = data.PLATFORM_PERMALINK_STRUCTURE;
-      reinitializeRequestLayer();
-
       return {
         ...state,
         platformSettings: { ...state.platformSettings, ...data },
         isPlatformSettingsLoading: false,
-        visibleDevice: data.PLATFORM_DEVICE,
-        selectedPages: data.PLATFORM_CHATBOT_PAGES,
         isPublished: data.PLATFORM_CHATBOT_PUBLISHED
       };
 
@@ -115,30 +89,11 @@ export const platformReducer = (state, action) => {
         errorMessage: action.payload.result?.message
       };
 
-    case SAVE_PLATFORM_AGENT_PAGES.REQUEST:
-      return { ...state, isSavePlatformAgentPagesLoading: true };
-
-    case SAVE_PLATFORM_AGENT_PAGES.SUCCESS:
-      return { ...state, isSavePlatformAgentPagesLoading: false, isPageSaveDisabled: true };
-
-    case SAVE_PLATFORM_AGENT_PAGES.ERROR:
-      return {
-        ...state,
-        isSavePlatformAgentPagesLoading: false,
-        errorMessage: action.payload.result?.message
-      };
-
     case DELETE_PLATFORM_AGENT.REQUEST:
       return { ...state, isDeletePlatformAgentLoading: true };
 
     case DELETE_PLATFORM_AGENT.SUCCESS:
     case DISCONNECT_PLATFORM_AGENT:
-      removeStepFromQueryParams();
-      platformSettingsSingleton.PLATFORM_CHATBOT_PAGES = defaultSelectedPages;
-      platformSettingsSingleton.PLATFORM_CHATBOT_PUBLISHED = false;
-      platformSettingsSingleton.PLATFORM_AGENT_ID = '';
-      platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = action.type === DISCONNECT_PLATFORM_AGENT;
-
       return {
         ...state,
         isDeletePlatformAgentLoading: false,
@@ -147,9 +102,8 @@ export const platformReducer = (state, action) => {
           PLATFORM_CHATBOT_PAGES: defaultSelectedPages,
           PLATFORM_CHATBOT_PUBLISHED: false,
           PLATFORM_AGENT_ID: '',
-          PLATFORM_AGENT_DISCONNECTED: platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED
+          PLATFORM_AGENT_DISCONNECTED: action.type === DISCONNECT_PLATFORM_AGENT
         },
-        selectedPages: defaultSelectedPages,
         isPublished: false
       };
 
@@ -165,28 +119,16 @@ export const platformReducer = (state, action) => {
     case SAVE_PROVIDER_API_KEY.ERROR:
       return { ...state, errorMessage: action.payload.result?.message };
 
-    case SET_SELECTED_PAGES:
-      return { ...state, selectedPages: action.payload.selectedPages };
-
-    case SET_VISIBLE_DEVICE:
-      return { ...state, visibleDevice: action.payload.visibleDevice };
-
     case SET_IS_PUBLISHED:
       return { ...state, isPublished: action.payload.isPublished };
 
     case USE_PLATFORM_AGENT.SUCCESS:
     case GET_PLATFORM_AGENT.SUCCESS:
       const {
-        result: { chatbotEmbedSrc, agentID }
+        result: { agentID }
       } = action.payload;
 
-      if (chatbotEmbedSrc) {
-        platformSettingsSingleton.PROVIDER_CHATBOT_EMBED_SRC = chatbotEmbedSrc;
-      }
-
       if (agentID) {
-        platformSettingsSingleton.PLATFORM_AGENT_ID = agentID;
-        platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = false;
         return { ...state, platformSettings: { ...state.platformSettings, PLATFORM_AGENT_ID: agentID, PLATFORM_AGENT_DISCONNECTED: false } };
       }
       return state;
@@ -195,9 +137,6 @@ export const platformReducer = (state, action) => {
       return { ...state, isLogoutLoading: true };
 
     case LOGOUT_FROM_JOTFORM.SUCCESS:
-      platformSettingsSingleton.PROVIDER_API_KEY = '';
-      platformSettingsSingleton.PLATFORM_AGENT_ID = '';
-      platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = false;
       return {
         ...state,
         platformSettings: {
@@ -218,6 +157,8 @@ export const platformReducer = (state, action) => {
 
 // Platform action creators
 export const platformActionCreators = {
+  bootstrapPlatform: fields => ({ type: BOOTSTRAP_PLATFORM, payload: fields }),
+
   getPlatformSettingsRequest: () => ({
     type: GET_PLATFORM_SETTINGS.REQUEST
   }),
@@ -252,20 +193,6 @@ export const platformActionCreators = {
     payload: { result }
   }),
 
-  savePlatformAgentPagesRequest: () => ({
-    type: SAVE_PLATFORM_AGENT_PAGES.REQUEST
-  }),
-
-  savePlatformAgentPagesSuccess: result => ({
-    type: SAVE_PLATFORM_AGENT_PAGES.SUCCESS,
-    payload: { result }
-  }),
-
-  savePlatformAgentPagesError: result => ({
-    type: SAVE_PLATFORM_AGENT_PAGES.ERROR,
-    payload: { result }
-  }),
-
   deletePlatformAgentRequest: () => ({
     type: DELETE_PLATFORM_AGENT.REQUEST
   }),
@@ -294,16 +221,6 @@ export const platformActionCreators = {
     payload: { result }
   }),
 
-  setSelectedPages: selectedPages => ({
-    type: SET_SELECTED_PAGES,
-    payload: { selectedPages }
-  }),
-
-  updateVisibleDevice: visibleDevice => ({
-    type: SET_VISIBLE_DEVICE,
-    payload: { visibleDevice }
-  }),
-
   setIsPublished: (isPublished) => ({
     type: SET_IS_PUBLISHED,
     payload: { isPublished }
@@ -328,3 +245,184 @@ export const platformActionCreators = {
     payload: { isUnauthorizedApiKey }
   })
 };
+
+const syncRequestLayer = action => {
+  switch (action.type) {
+    case GET_PLATFORM_SETTINGS.SUCCESS: {
+      const { data } = action.payload.result;
+      platformSettingsSingleton.PROVIDER_API_KEY = data.PROVIDER_API_KEY;
+      platformSettingsSingleton.PROVIDER_API_URL = data.PROVIDER_API_URL;
+      platformSettingsSingleton.PROVIDER_URL = data.PROVIDER_URL;
+      platformSettingsSingleton.PLATFORM = data.PLATFORM;
+      platformSettingsSingleton.PLATFORM_URL = data.PLATFORM_URL;
+      platformSettingsSingleton.PLATFORM_DOMAIN = data.PLATFORM_DOMAIN;
+      platformSettingsSingleton.PLATFORM_AGENT_ID = data.PLATFORM_AGENT_ID || '';
+      platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = data.PLATFORM_AGENT_DISCONNECTED || false;
+      platformSettingsSingleton.PLATFORM_PAGES = data.PLATFORM_PAGES;
+      platformSettingsSingleton.PLATFORM_CHATBOT_PAGES = data.PLATFORM_CHATBOT_PAGES;
+      platformSettingsSingleton.PLATFORM_PAGE_CONTENTS = data.PLATFORM_PAGE_CONTENTS;
+      platformSettingsSingleton.PLATFORM_PREVIEW_URL = data.PLATFORM_PREVIEW_URL;
+      platformSettingsSingleton.PLATFORM_KNOWLEDGE_BASE = data.PLATFORM_KNOWLEDGE_BASE;
+      platformSettingsSingleton.PLATFORM_DEVICE = data.PLATFORM_DEVICE;
+      platformSettingsSingleton.PLATFORM_CHATBOT_PUBLISHED = data.PLATFORM_CHATBOT_PUBLISHED;
+      platformSettingsSingleton.PLATFORM_PLUGIN_VERSION = data.PLATFORM_PLUGIN_VERSION;
+      platformSettingsSingleton.PLATFORM_WOOCOMMERCE_AVAILABLE = data.PLATFORM_WOOCOMMERCE_AVAILABLE;
+      platformSettingsSingleton.PLATFORM_PERMALINK_STRUCTURE = data.PLATFORM_PERMALINK_STRUCTURE;
+      reinitializeRequestLayer();
+
+      break;
+    }
+
+    case USE_PLATFORM_AGENT.SUCCESS:
+    case GET_PLATFORM_AGENT.SUCCESS: {
+      const { chatbotEmbedSrc, agentID } = action.payload.result;
+      if (chatbotEmbedSrc) platformSettingsSingleton.PROVIDER_CHATBOT_EMBED_SRC = chatbotEmbedSrc;
+      if (agentID) {
+        platformSettingsSingleton.PLATFORM_AGENT_ID = agentID;
+        platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = false;
+      }
+      break;
+    }
+
+    case DELETE_PLATFORM_AGENT.SUCCESS:
+    case DISCONNECT_PLATFORM_AGENT:
+      removeStepFromQueryParams();
+      platformSettingsSingleton.PLATFORM_CHATBOT_PAGES = defaultSelectedPages;
+      platformSettingsSingleton.PLATFORM_CHATBOT_PUBLISHED = false;
+      platformSettingsSingleton.PLATFORM_AGENT_ID = '';
+      platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = action.type === DISCONNECT_PLATFORM_AGENT;
+      break;
+
+    case LOGOUT_FROM_JOTFORM.SUCCESS:
+      platformSettingsSingleton.PROVIDER_API_KEY = '';
+      platformSettingsSingleton.PLATFORM_AGENT_ID = '';
+      platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = false;
+      break;
+
+    case FETCH_USER.ERROR: {
+      const data = action.payload.result?.data;
+      if (data?.responseCode === 301 && data.location?.includes('eu-api')) {
+        platformSettingsSingleton.PROVIDER_URL = EU_PROVIDER_URL;
+        platformSettingsSingleton.PROVIDER_API_URL = EU_PROVIDER_API_URL;
+        reinitializeRequestLayer();
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
+};
+
+function* savePublishedEmbed(key = 'embed') {
+  const {
+    agent, customization, platform, theme
+  } = yield select();
+  const embedCode = createEmbed({
+    agentId: agent.previewAgentId,
+    chatbotDomain: platform.platformSettings.PROVIDER_URL,
+    ...customization.customizations,
+    ...theme.themeCustomizations
+  });
+  const data = {
+    action: 'update',
+    key,
+    ...(['embed', 'preview'].includes(key) && { value: global.btoa(global.encodeURIComponent(embedCode)) })
+  };
+  return yield call(interactWithPlatform, data);
+}
+
+function* disconnectWebsiteAgent() {
+  const result = yield call(interactWithPlatform, { action: 'disconnectAgent' });
+  if (Number(result?.status) !== 200) throw new Error('Website connection was not cleared');
+  yield put({ type: DISCONNECT_PLATFORM_AGENT });
+}
+
+const platformRequests = {
+  loadPlatformSettings: defineRequest('platform/loadPlatformSettings', (...args) => interactWithPlatform(...args), [
+    platformActionCreators.getPlatformSettingsRequest,
+    platformActionCreators.getPlatformSettingsSuccess,
+    platformActionCreators.getPlatformSettingsError
+  ]),
+  savePlatformSetting: defineRequest('platform/savePlatformSetting', (...args) => interactWithPlatform(...args), [
+    platformActionCreators.saveProviderApiKeyRequest,
+    platformActionCreators.saveProviderApiKeySuccess,
+    platformActionCreators.saveProviderApiKeyError
+  ]),
+  deletePlatformAgent: defineRequest('platform/deletePlatformAgent', (...args) => interactWithPlatform(...args), [
+    platformActionCreators.deletePlatformAgentRequest,
+    platformActionCreators.deletePlatformAgentSuccess,
+    platformActionCreators.deletePlatformAgentError
+  ]),
+  savePublishedEmbed: defineRequest('platform/savePublishedEmbed', savePublishedEmbed, [
+    platformActionCreators.publishAgentRequest,
+    platformActionCreators.publishAgentSuccess,
+    platformActionCreators.publishAgentError
+  ], (key = 'embed') => [key]),
+  disconnectWebsiteAgent: defineRequest('platform/disconnectWebsiteAgent', disconnectWebsiteAgent),
+  logoutFromJotform: defineRequest('platform/logoutFromJotform', (...args) => interactWithPlatform(...args), [
+    platformActionCreators.logoutFromJotformRequest,
+    platformActionCreators.logoutFromJotformSuccess,
+    platformActionCreators.logoutFromJotformError
+  ])
+};
+
+const oauthCallbackParams = ['code', 'domain', LOGIN_STATE_PARAM];
+
+function* rejectOAuthCallback() {
+  yield call(cleanParams, oauthCallbackParams);
+  yield put(platformActionCreators.setUnauthorizedApiKey(true));
+}
+
+function* saveOAuthCredentials() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  if (!code) return;
+
+  if (!consumeLoginState(params.get(LOGIN_STATE_PARAM)) || code === '0') {
+    yield* rejectOAuthCallback();
+    return;
+  }
+
+  let payload = { key: 'apiKey', value: code };
+  try {
+    if (code.includes('|')) throw new Error('Invalid API key');
+    if (params.get('domain')) {
+      const domain = new URL(params.get('domain'));
+      if (domain.protocol !== 'https:' || domain.username || domain.password) throw new Error('Invalid domain');
+      payload = { key: 'apiKey|enterpriseDomain', value: `${code}|${domain.hostname}` };
+    }
+  } catch {
+    yield* rejectOAuthCallback();
+    return;
+  }
+
+  yield call(platformRequests.savePlatformSetting.run, { action: 'update', ...payload });
+  yield call(awaitFor, 1000);
+  yield call(toggleSettingsItems, { action: 'show' });
+  yield call(cleanParams, oauthCallbackParams);
+}
+
+function* bootstrapPlatform({ payload: fields }) {
+  Object.assign(platformSettingsSingleton, fields);
+  yield call(initializePlatformLayer, fields.PLATFORM_API_URL);
+  yield put(platformActionCreators.setPlatformSettings({ ...platformSettingsSingleton }));
+  yield call(saveOAuthCredentials);
+  yield call(platformRequests.loadPlatformSettings.run, { action: 'createSettings' });
+}
+
+export const platformEffects = requestActions(platformRequests);
+
+export function* platformSaga() {
+  yield takeLeading(BOOTSTRAP_PLATFORM, bootstrapPlatform);
+  yield takeEvery([
+    GET_PLATFORM_SETTINGS.SUCCESS,
+    USE_PLATFORM_AGENT.SUCCESS,
+    GET_PLATFORM_AGENT.SUCCESS,
+    DELETE_PLATFORM_AGENT.SUCCESS,
+    DISCONNECT_PLATFORM_AGENT,
+    LOGOUT_FROM_JOTFORM.SUCCESS,
+    FETCH_USER.ERROR
+  ], syncRequestLayer);
+  yield* watchRequests(platformRequests);
+}

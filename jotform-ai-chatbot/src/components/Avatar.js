@@ -1,27 +1,20 @@
 /* eslint-disable react/button-has-type */
 import React, { useCallback, useEffect, useState } from 'react';
 
-import {
-  getAvatars, removeImageBackground, saveInstallment, updateAgent, updateAgentProperty,
-  uploadImageFile
-} from '../api';
+import { removeImageBackground, saveInstallment, uploadImageFile } from '../api';
 import { ALL_TEXTS, AVATAR_VIEW_MODE } from '../constants';
 import { useAvatarFocus, useWizard } from '../hooks';
 import { ACTION_CREATORS } from '../store';
-import {
-  generateTempId,
-  prepareAvatarPayload, swapItem
-} from '../utils';
+import { generateTempId } from '../utils';
 import CustomAvatar from './CustomAvatar';
 import { ImageUploadWizard } from './ImageUploadWizard';
 import Button from './UI/Button';
 
 const Avatar = () => {
-  const { state, asyncDispatch, dispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
     avatars,
-    agentRole,
     selectedAvatar,
     avatarsOffset,
     previewAgentId,
@@ -43,17 +36,12 @@ const Avatar = () => {
     }
   }, [selectedAvatar]);
 
-  const fetchAvatars = useCallback(async () => {
+  const fetchAvatars = useCallback(() => {
     if (areAvatarsLoading) return;
 
     const data = { limit: 17, nextPageOffset: avatarsOffset };
-    await asyncDispatch(
-      () => getAvatars(previewAgentId, data, PROVIDER_API_KEY),
-      ACTION_CREATORS.getAvatarsRequest,
-      ACTION_CREATORS.getAvatarsSuccess,
-      ACTION_CREATORS.getAvatarsError
-    );
-  }, [previewAgentId, avatarsOffset, areAvatarsLoading, asyncDispatch, PROVIDER_API_KEY]);
+    dispatch(ACTION_CREATORS.loadAvatars(previewAgentId, data, PROVIDER_API_KEY));
+  }, [previewAgentId, avatarsOffset, areAvatarsLoading, PROVIDER_API_KEY]);
 
   // initial fetch
   useEffect(() => {
@@ -68,34 +56,9 @@ const Avatar = () => {
   };
 
   // select avatar
-  const handleAvatarClick = async nextAvatar => {
+  const handleAvatarClick = nextAvatar => {
     if (nextAvatar.customAvatar) return;
-    let avatarsWithNewOrder = swapItem(avatars, nextAvatar.id);
-    avatarsWithNewOrder = avatarsWithNewOrder.filter(avatar => !avatar.customAvatar);
-    dispatch(ACTION_CREATORS.setAvatars(avatarsWithNewOrder, nextAvatar));
-    // update avatar
-    const data = prepareAvatarPayload(nextAvatar);
-    asyncDispatch(
-      () => updateAgentProperty(previewAgentId, data, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentPropertyRequest,
-      ACTION_CREATORS.updateAgentPropertySuccess,
-      ACTION_CREATORS.updateAgentPropertyError,
-      { isAvatar: true, agentName: nextAvatar.avatarName }
-    );
-    // update agent name
-    asyncDispatch(
-      () => updateAgent(previewAgentId, { name: nextAvatar.avatarName }, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentRequest,
-      ACTION_CREATORS.updateAgentSuccess,
-      ACTION_CREATORS.updateAgentError
-    );
-    // update agent title
-    asyncDispatch(
-      () => updateAgent(previewAgentId, { title: `${nextAvatar.avatarName}: ${agentRole}` }, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentRequest,
-      ACTION_CREATORS.updateAgentSuccess,
-      ACTION_CREATORS.updateAgentError
-    );
+    dispatch(ACTION_CREATORS.selectAvatar(nextAvatar));
   };
 
   const handleAvatarKeyDown = (e, avatar) => {
@@ -109,16 +72,7 @@ const Avatar = () => {
     const customAvatar = {
       ...selectedAvatar, avatarLink: url, avatarIconLink: url, id: generateTempId(), customAvatar: true
     };
-    const avatarsWithNewOrder = [customAvatar, ...avatars.filter(avatar => !avatar.customAvatar)];
-    dispatch(ACTION_CREATORS.setAvatars(avatarsWithNewOrder, customAvatar));
-    const data = prepareAvatarPayload(customAvatar);
-    asyncDispatch(
-      () => updateAgentProperty(previewAgentId, data, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateAgentPropertyRequest,
-      ACTION_CREATORS.updateAgentPropertySuccess,
-      ACTION_CREATORS.updateAgentPropertyError,
-      { isAvatar: true, agentName: customAvatar.avatarName }
-    );
+    dispatch(ACTION_CREATORS.selectAvatar(customAvatar));
   };
 
   const handleImageUploadWizardError = (error) => {

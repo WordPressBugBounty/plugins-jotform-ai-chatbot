@@ -1,4 +1,6 @@
+import { fetchUserLimitWarnings, fetcUser } from '../../api';
 import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 import { ADD_MATERIAL, FETCH_USER, LOGOUT_FROM_JOTFORM } from './commonActions';
 
 // Internal action types (only used within this slice)
@@ -15,7 +17,7 @@ export const userInitialState = {
 };
 
 // User slice reducer
-export const userReducer = (state, action) => {
+export const userReducer = (state = userInitialState, action = {}) => {
   switch (action.type) {
     case SET_USER:
       return { ...state, user: action.payload.user };
@@ -99,3 +101,22 @@ export const userActionCreators = {
     type: FETCH_LIMIT_WARNINGS.ERROR
   })
 };
+
+const userRequests = {
+  loadUser: defineRequest('user/loadUser', (...args) => fetcUser(...args), [
+    userActionCreators.fetchUserRequest,
+    userActionCreators.fetchUserSuccess,
+    userActionCreators.fetchUserError
+  ]),
+  loadLimitWarnings: defineRequest('user/loadLimitWarnings', (...args) => fetchUserLimitWarnings(...args), [
+    userActionCreators.fetchLimitWarningsRequest,
+    userActionCreators.fetchLimitWarningsSuccess,
+    userActionCreators.fetchLimitWarningsError
+  ])
+};
+
+export const userEffects = requestActions(userRequests);
+
+export function* userSaga() {
+  yield* watchRequests(userRequests);
+}

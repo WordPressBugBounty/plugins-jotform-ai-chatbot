@@ -1,5 +1,10 @@
 *** Jotform AI Chatbot Changelog ***
 
+2026-11-26 - version 3.8.9
+* Fixed - Show avatar and greeting changes immediately in the chatbot preview
+* Updated - Refresh the chatbot editor's dependencies
+* Updated - Tested up to WordPress 7.2 and readme.txt file
+
 2026-11-20 - version 3.8.8
 * Fixed - Show WooCommerce order summaries and product cards in saved conversations on the WordPress Conversations page
 

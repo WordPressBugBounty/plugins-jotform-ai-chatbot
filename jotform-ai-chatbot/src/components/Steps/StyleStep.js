@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect } from 'react';
 import debounce from 'lodash/debounce';
 
-import { saveInstallment, updateAgentProperty } from '../../api';
+import { saveInstallment } from '../../api';
 import {
   ALL_TEXTS,
   FONTS, THEME_CUSTOMIZATION_KEYS,
@@ -20,7 +20,7 @@ import Dropdown from '../UI/Dropdown';
 import InputColor from '../UI/InputColor';
 
 const StyleStep = () => {
-  const { state, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
     step,
@@ -34,27 +34,16 @@ const StyleStep = () => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
-  const handleChangeTheme = async themeNm => {
-    await asyncDispatch(
-      () => updateAgentProperty(previewAgentId, THEME_MAP[themeNm], PROVIDER_API_KEY),
-      ACTION_CREATORS.updateThemeRequest,
-      ACTION_CREATORS.updateThemeSuccess,
-      ACTION_CREATORS.updateThemeError,
-      themeNm
-    );
+  const handleChangeTheme = themeNm => {
+    dispatch(ACTION_CREATORS.saveTheme(previewAgentId, THEME_MAP[themeNm], PROVIDER_API_KEY, themeNm));
   };
 
-  const handleChangeThemeProperty = async (prop, value) => {
+  const handleChangeThemeProperty = (prop, value) => {
     const data = { type: 'style', prop, value };
-    await asyncDispatch(
-      () => updateAgentProperty(previewAgentId, data, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateThemePropertyRequest,
-      ACTION_CREATORS.updateThemePropertySuccess,
-      ACTION_CREATORS.updateThemePropertyError
-    );
+    dispatch(ACTION_CREATORS.saveThemeProperty(previewAgentId, data, PROVIDER_API_KEY));
   };
 
-  const debouncedHandleChangeThemeProperty = useCallback(debounce(handleChangeThemeProperty, 300), [asyncDispatch, previewAgentId]);
+  const debouncedHandleChangeThemeProperty = useCallback(debounce(handleChangeThemeProperty, 300), [previewAgentId]);
 
   const validateColor = color => {
     if (isValidHex(color) || isValidRgba(color)) {

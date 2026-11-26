@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 
-import {
-  getAllAgents, getPlatformAgent, interactWithPlatform,
-  saveAgentId
-} from '../api';
+import { saveAgentId } from '../api';
 import { PLATFORMS, STEPS } from '../constants';
 import { useWizard } from '../hooks';
-import { ACTION_CREATORS } from '../store';
+import { ACTION_CREATORS, waitForRequest } from '../store';
 import {
-  awaitFor, createEmbed, getRootElement, isConversationsPage, isGuest, isSettingsPage, resetAgentPreviewRoot,
+  awaitFor, getRootElement, isConversationsPage, isGuest, isSettingsPage, resetAgentPreviewRoot,
   toggleConversationItems
 } from '../utils';
 import ConnectionRecovery from './ConnectionRecovery';
@@ -27,15 +24,13 @@ import WhatsNewModal from './WhatsNewModal';
 import WizardTabs from './WizardTabs';
 
 const Wizard = props => {
-  const { state, dispatch, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
     user,
     step,
     previewAgentId,
     platformAgentError,
-    customizations,
-    themeCustomizations,
     isInitialLoading,
     isUseAgentLoading,
     tryGetPlatformAgentOnce,
@@ -106,38 +101,20 @@ const Wizard = props => {
       nextStep = STEPS.SETTINGS;
     }
     const data = { domain: PLATFORM_DOMAIN, platform: PLATFORMS.WORDPRESS, agentID: PLATFORM_AGENT_ID || '' };
-    await asyncDispatch(
-      async () => {
-        if (PLATFORM_AGENT_DISCONNECTED && !tryGetPlatformAgentOnce) return { content: false };
-        const result = await getPlatformAgent(data, PROVIDER_API_KEY);
-        // Older servers report a missing connection as a successful false response.
-        if (PLATFORM_AGENT_ID && (result === false || result?.content === false)) {
-          throw Object.assign(new Error('Connected agent unavailable'), { response: { status: 404 } });
-        }
-        return result;
-      },
-      ACTION_CREATORS.getPlatformAgentRequest,
-      ACTION_CREATORS.getPlatformAgentSuccess,
-      ACTION_CREATORS.getPlatformAgentError,
-      nextStep
-    );
+    const shouldSkipFetch = PLATFORM_AGENT_DISCONNECTED && !tryGetPlatformAgentOnce;
+    await waitForRequest(dispatch, ACTION_CREATORS.loadPlatformAgent(data, PROVIDER_API_KEY, shouldSkipFetch, nextStep));
   }, [PROVIDER_API_KEY, PLATFORM_DOMAIN, PLATFORM_AGENT_ID, PLATFORM_AGENT_DISCONNECTED, tryGetPlatformAgentOnce]);
 
   // fetch existing agents
-  const fetchExistingAgents = useCallback(async () => {
+  const fetchExistingAgents = useCallback(() => {
     if (!PROVIDER_API_KEY) return;
 
-    await asyncDispatch(
-      () => getAllAgents(PROVIDER_API_KEY),
-      ACTION_CREATORS.getAllAgentsRequest,
-      ACTION_CREATORS.getAllAgentsSuccess,
-      ACTION_CREATORS.getAllAgentsError
-    );
+    dispatch(ACTION_CREATORS.loadAllAgents(PROVIDER_API_KEY));
   }, [PROVIDER_API_KEY]);
 
   // fetch platform agent & existing agents if user is logged in
   useEffect(() => {
-    const initFlow = async () => {
+    const initFlow = () => {
       const shouldFetchAgent = user && !isGuest(user) && PROVIDER_API_KEY;
       if (!shouldFetchAgent) return;
       fetchExistingAgents();
@@ -179,28 +156,7 @@ const Wizard = props => {
 
   const isLoaderVisible = isSpinnerLoaderVisible || isAgentLoaderVisible;
 
-  // save platform agent embed
-  const getPublishAgentRequest = ({ key = 'embed' }) => {
-    const embedCode = createEmbed({
-      agentId: previewAgentId, chatbotDomain: PROVIDER_URL, ...customizations, ...themeCustomizations
-    });
-    const dataEmbed = {
-      action: 'update',
-      key,
-      ...(['embed', 'preview'].includes(key) && { value: global.btoa(global.encodeURIComponent(embedCode)) })
-    };
-    return () => interactWithPlatform(dataEmbed);
-  };
-
-  const publishAgent = async ({ key = 'embed' }) => {
-    await asyncDispatch(
-      () => getPublishAgentRequest({ key })(),
-      ACTION_CREATORS.publishAgentRequest,
-      ACTION_CREATORS.publishAgentSuccess,
-      ACTION_CREATORS.publishAgentError,
-      key
-    );
-  };
+  const publishAgent = ({ key = 'embed' }) => waitForRequest(dispatch, ACTION_CREATORS.savePublishedEmbed(key));
 
   const unpublishAgent = async () => {
     await publishAgent({ key: 'unpublish' });
@@ -221,10 +177,8 @@ const Wizard = props => {
 
   const CurrentStep = stepMap[step];
   const disconnectAgent = async () => {
-    const result = await interactWithPlatform({ action: 'disconnectAgent' });
-    if (Number(result?.status) !== 200) throw new Error('Website connection was not cleared');
+    await waitForRequest(dispatch, ACTION_CREATORS.disconnectWebsiteAgent());
     resetAgentPreviewRoot();
-    dispatch(ACTION_CREATORS.disconnectPlatformAgent());
     fetchExistingAgents();
     if (isSettingsPage() || isConversationsPage()) {
       window.location.assign('admin.php?page=jotform_ai_chatbot');

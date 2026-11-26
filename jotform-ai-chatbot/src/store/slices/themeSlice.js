@@ -1,27 +1,16 @@
-import {
-  AUTO_OPEN_CHAT_VALUES, CUSTOMIZATION_KEYS, GREETING_MESSAGE,
-  POSITION, THEME_CUSTOMIZATION_KEYS, VERBAL_TOGGLE, VISIBILITY_LAYOUT
-} from '../../constants';
-import { getGreetingMessege } from '../../utils';
+import { updateAgentProperty } from '../../api';
+import { THEME_CUSTOMIZATION_KEYS } from '../../constants';
 import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 import { GET_PLATFORM_AGENT, USE_PLATFORM_AGENT } from './commonActions';
 
 // Internal action types (only used within this slice)
-const UPDATE_CUSTOMIZATION = 'UPDATE_CUSTOMIZATION';
 const UPDATE_THEME = generatePromiseActionType('UPDATE_THEME');
 const UPDATE_THEME_PROPERTY = generatePromiseActionType('UPDATE_THEME_PROPERTY');
 
 // Initial state for theme and customizations domain
 export const themeInitialState = {
   themeName: null,
-  customizations: {
-    [CUSTOMIZATION_KEYS.GREETING]: VERBAL_TOGGLE.YES,
-    [CUSTOMIZATION_KEYS.GREETING_MESSAGE]: GREETING_MESSAGE.en,
-    [CUSTOMIZATION_KEYS.PULSE]: VERBAL_TOGGLE.YES,
-    [CUSTOMIZATION_KEYS.POSITION]: POSITION.RIGHT,
-    [CUSTOMIZATION_KEYS.AUTO_OPEN_CHAT]: AUTO_OPEN_CHAT_VALUES.NEVER,
-    [CUSTOMIZATION_KEYS.LAYOUT]: VISIBILITY_LAYOUT.MINIMAL
-  },
   themeCustomizations: {
     [THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR]: '',
     [THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR]: '',
@@ -34,17 +23,8 @@ export const themeInitialState = {
 };
 
 // Theme slice reducer
-export const themeReducer = (state, action) => {
+export const themeReducer = (state = themeInitialState, action = {}) => {
   switch (action.type) {
-    case UPDATE_CUSTOMIZATION:
-      return {
-        ...state,
-        customizations: {
-          ...state.customizations,
-          [action.payload.key]: action.payload.value
-        }
-      };
-
     case UPDATE_THEME.REQUEST:
     case UPDATE_THEME.ERROR:
       return state;
@@ -101,11 +81,6 @@ export const themeReducer = (state, action) => {
           [THEME_CUSTOMIZATION_KEYS.FONT_COLOR]: agentProperties[THEME_CUSTOMIZATION_KEYS.FONT_COLOR],
           [THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR]: agentProperties[THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR],
           [THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR]: agentProperties[THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR]
-        },
-        customizations: {
-          ...state.customizations,
-          ...agentProperties.popover,
-          ...getGreetingMessege(agentProperties.language, agentProperties.popover?.greetingMessage)
         }
       };
 
@@ -116,11 +91,6 @@ export const themeReducer = (state, action) => {
 
 // Theme action creators
 export const themeActionCreators = {
-  updateCustomization: (key, value) => ({
-    type: UPDATE_CUSTOMIZATION,
-    payload: { key, value }
-  }),
-
   updateThemeRequest: () => ({
     type: UPDATE_THEME.REQUEST
   }),
@@ -147,3 +117,22 @@ export const themeActionCreators = {
     type: UPDATE_THEME_PROPERTY.ERROR
   })
 };
+
+const themeRequests = {
+  saveTheme: defineRequest('theme/saveTheme', (agentId, data, apiKey) => updateAgentProperty(agentId, data, apiKey), [
+    themeActionCreators.updateThemeRequest,
+    themeActionCreators.updateThemeSuccess,
+    themeActionCreators.updateThemeError
+  ], (_, __, ___, themeName) => [themeName]),
+  saveThemeProperty: defineRequest('theme/saveThemeProperty', (...args) => updateAgentProperty(...args), [
+    themeActionCreators.updateThemePropertyRequest,
+    themeActionCreators.updateThemePropertySuccess,
+    themeActionCreators.updateThemePropertyError
+  ])
+};
+
+export const themeEffects = requestActions(themeRequests);
+
+export function* themeSaga() {
+  yield* watchRequests(themeRequests);
+}

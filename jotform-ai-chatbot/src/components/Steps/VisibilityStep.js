@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { func } from 'prop-types';
 
-import { interactWithPlatform, saveInstallment } from '../../api';
+import { saveInstallment } from '../../api';
 import {
   ALL_TEXTS, DELETE_INST_NAME, DEVICES
 } from '../../constants';
 import { useWizard } from '../../hooks';
-import { ACTION_CREATORS } from '../../store';
+import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { toCamelCase } from '../../utils';
 import { AdvancedVisibility } from '../AdvancedVisibility';
 import DeleteModal from '../DeleteModal';
@@ -15,7 +15,7 @@ import Dropdown from '../UI/Dropdown';
 import { VisibilityLayout } from '../VisibilityLayout';
 
 const VisibilityStep = ({ unpublishAgent }) => {
-  const { state, dispatch, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
     step,
@@ -31,14 +31,9 @@ const VisibilityStep = ({ unpublishAgent }) => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
-  const saveVisibleDevice = async (value) => {
+  const saveVisibleDevice = (value) => {
     const dataApiKey = { action: 'update', key: 'device', value };
-    await asyncDispatch(
-      () => interactWithPlatform(dataApiKey),
-      ACTION_CREATORS.saveProviderApiKeyRequest,
-      ACTION_CREATORS.saveProviderApiKeySuccess,
-      ACTION_CREATORS.saveProviderApiKeyError
-    );
+    dispatch(ACTION_CREATORS.savePlatformSetting(dataApiKey));
   };
 
   const handleVisibleDeviceChange = value => {
@@ -50,12 +45,7 @@ const VisibilityStep = ({ unpublishAgent }) => {
   const handleDeleteWpChatbot = async () => {
     saveInstallment(`${DELETE_INST_NAME}`);
     const data = { action: 'delete' };
-    await asyncDispatch(
-      () => interactWithPlatform(data),
-      ACTION_CREATORS.deletePlatformAgentRequest,
-      ACTION_CREATORS.deletePlatformAgentSuccess,
-      ACTION_CREATORS.deletePlatformAgentError
-    );
+    await waitForRequest(dispatch, ACTION_CREATORS.deletePlatformAgent(data));
     setIsDeleteModalOpen(false);
   };
 

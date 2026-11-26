@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import isEmpty from 'lodash/isEmpty';
 
-import {
-  apiUsePlatformAgent, getAIAgentsLimitExceeded, saveInstallment
-} from '../../api';
+import { saveInstallment } from '../../api';
 import IconArrowRight from '../../assets/svg/IconArrowRight.svg';
 import { ALL_TEXTS, PROMPTS } from '../../constants';
 import { useWizard } from '../../hooks';
-import { ACTION_CREATORS } from '../../store';
+import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { isMobile, toCamelCase } from '../../utils';
 import PromptSuggestion from '../PromptSuggestion';
 import AgentRadio from '../UI/AgentRadio';
@@ -19,7 +17,7 @@ import UnauthorizedUserError from '../UnauthorizedUserError';
 const UseCaseStep = () => {
   const textareaRef = useRef();
 
-  const { state, dispatch, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
     prompt,
@@ -59,12 +57,7 @@ const UseCaseStep = () => {
 
   const handlePlatformUseAgent = async () => {
     // check limit
-    const result = tab !== 'select' && await asyncDispatch(
-      () => getAIAgentsLimitExceeded(PROVIDER_API_KEY),
-      ACTION_CREATORS.checkAIChatbotLimitsRequest,
-      ACTION_CREATORS.checkAIChatbotLimitsSuccess,
-      ACTION_CREATORS.checkAIChatbotLimitsError
-    );
+    const result = tab !== 'select' && await waitForRequest(dispatch, ACTION_CREATORS.checkChatbotLimits(PROVIDER_API_KEY));
     const isLimitExceeded = typeof result === 'boolean' && result === true;
     if (isLimitExceeded) return;
 
@@ -87,13 +80,7 @@ const UseCaseStep = () => {
     }
 
     try {
-      await asyncDispatch(
-        () => apiUsePlatformAgent(data, PROVIDER_API_KEY),
-        ACTION_CREATORS.usePlatformAgentRequest,
-        ACTION_CREATORS.usePlatformAgentSuccess,
-        ACTION_CREATORS.usePlatformAgentError,
-        { tryOnce: true }
-      );
+      dispatch(ACTION_CREATORS.connectPlatformAgent(data, PROVIDER_API_KEY, { tryOnce: true }));
     } catch (error) {
       console.error('error while creating platform agent: ', error);
     }

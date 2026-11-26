@@ -2,14 +2,12 @@ import { useEffectIgnoreFirst } from './useEffectIgnoreFirst';
 
 export const useHideGreetingTooltip = greetingBool => {
   useEffectIgnoreFirst(() => {
-    if (greetingBool) return;
-
     const MAX_CHECKS = 100;
     let checks = 0;
     const interval = setInterval(() => {
-      const el = document.querySelector('.ai-agent-chat-avatar-tooltip');
+      const el = document.querySelector('#agent-preview-root .ai-agent-chat-avatar-tooltip');
       if (el) {
-        el.style.display = 'none';
+        el.style.display = greetingBool ? '' : 'none';
         clearInterval(interval);
       } else if (checks >= MAX_CHECKS) {
         clearInterval(interval);

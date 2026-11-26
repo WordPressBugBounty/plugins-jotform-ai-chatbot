@@ -1,16 +1,14 @@
 import React, { useEffect } from 'react';
 
-import {
-  addMaterial, bulkDeleteMaterial, deleteMaterial, fetchMaterials, saveInstallment, updateMaterial
-} from '../../api';
+import { saveInstallment } from '../../api';
 import { ALL_TEXTS } from '../../constants';
 import { useWizard } from '../../hooks';
-import { ACTION_CREATORS } from '../../store';
+import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { toCamelCase } from '../../utils';
 import { KnowledgeBase } from '../KnowledgeBase';
 
 const KnowledgeStep = () => {
-  const { state, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
 
   const {
     step,
@@ -22,57 +20,29 @@ const KnowledgeStep = () => {
 
   useEffect(() => {
     if (materials.length > 0) return;
-    const getMaterials = async () => {
-      await asyncDispatch(
-        () => fetchMaterials(previewAgentId, PROVIDER_API_KEY),
-        ACTION_CREATORS.fetchMaterialsRequest,
-        ACTION_CREATORS.fetchMaterialsSuccess,
-        ACTION_CREATORS.fetchMaterialsError
-      );
-    };
-    getMaterials();
+    dispatch(ACTION_CREATORS.loadMaterials(previewAgentId, PROVIDER_API_KEY));
   }, []);
 
   useEffect(() => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
-  const handleAdd = async newMaterial => {
-    await asyncDispatch(
-      () => addMaterial(previewAgentId, newMaterial, PROVIDER_API_KEY),
-      ACTION_CREATORS.addMaterialRequest,
-      ACTION_CREATORS.addMaterialSuccess,
-      ACTION_CREATORS.addMaterialError
-    );
+  const handleAdd = newMaterial => waitForRequest(
+    dispatch,
+    ACTION_CREATORS.addMaterial(previewAgentId, newMaterial, PROVIDER_API_KEY)
+  );
+
+  const handleEdit = (materialId, updatedMaterialData) => waitForRequest(
+    dispatch,
+    ACTION_CREATORS.editMaterial(previewAgentId, materialId, updatedMaterialData, PROVIDER_API_KEY)
+  );
+
+  const handleDelete = materialId => {
+    dispatch(ACTION_CREATORS.removeMaterial(previewAgentId, materialId, PROVIDER_API_KEY));
   };
 
-  const handleEdit = async (materialId, updatedMaterialData) => {
-    await asyncDispatch(
-      () => updateMaterial(previewAgentId, materialId, updatedMaterialData, PROVIDER_API_KEY),
-      ACTION_CREATORS.updateMaterialRequest,
-      ACTION_CREATORS.updateMaterialSuccess,
-      ACTION_CREATORS.updateMaterialError
-    );
-  };
-
-  const handleDelete = async materialId => {
-    await asyncDispatch(
-      () => deleteMaterial(previewAgentId, materialId, PROVIDER_API_KEY),
-      ACTION_CREATORS.deleteMaterialRequest,
-      ACTION_CREATORS.deleteMaterialSuccess,
-      ACTION_CREATORS.deleteMaterialError,
-      materialId
-    );
-  };
-
-  const handleBulkDelete = async materialIds => {
-    await asyncDispatch(
-      () => bulkDeleteMaterial(previewAgentId, materialIds, PROVIDER_API_KEY),
-      ACTION_CREATORS.bulkDeleteMaterialRequest,
-      ACTION_CREATORS.bulkDeleteMaterialSuccess,
-      ACTION_CREATORS.bulkDeleteMaterialError,
-      materialIds
-    );
+  const handleBulkDelete = materialIds => {
+    dispatch(ACTION_CREATORS.removeMaterials(previewAgentId, materialIds, PROVIDER_API_KEY));
   };
 
   return (

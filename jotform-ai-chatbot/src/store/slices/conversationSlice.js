@@ -1,4 +1,6 @@
+import { fetchChats, fetchConversations } from '../../api';
 import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 
 // Internal action types (only used within this slice)
 const FETCH_CHATS = generatePromiseActionType('FETCH_CHATS');
@@ -21,7 +23,7 @@ export const conversationInitialState = {
 };
 
 // Conversation slice reducer
-export const conversationReducer = (state, action) => {
+export const conversationReducer = (state = conversationInitialState, action = {}) => {
   switch (action.type) {
     case FETCH_CONVERSATIONS.REQUEST:
       return {
@@ -122,3 +124,22 @@ export const conversationActionCreators = {
     payload: { result }
   })
 };
+
+const conversationRequests = {
+  loadConversations: defineRequest('conversation/loadConversations', (...args) => fetchConversations(...args), [
+    conversationActionCreators.fetchConversationsRequest,
+    conversationActionCreators.fetchConversationsSuccess,
+    conversationActionCreators.fetchConversationsError
+  ]),
+  loadChats: defineRequest('conversation/loadChats', (...args) => fetchChats(...args), [
+    conversationActionCreators.fetchChatsRequest,
+    conversationActionCreators.fetchChatsSuccess,
+    conversationActionCreators.fetchChatsError
+  ])
+};
+
+export const conversationEffects = requestActions(conversationRequests);
+
+export function* conversationSaga() {
+  yield* watchRequests(conversationRequests);
+}

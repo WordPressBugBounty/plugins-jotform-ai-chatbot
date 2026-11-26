@@ -1,5 +1,9 @@
+import {
+  disconnectWoocommerceStore, getWoocommerceSettings, setWoocommerceSettings, updateWoocommerceSettings
+} from '../../api';
 import { WOO_COMMERCE_PROPERTIES } from '../../constants';
 import { generatePromiseActionType } from '../actionTypes';
+import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 
 // Internal action types (only used within this slice)
 const SET_WOOCOMMERCE_ABILITY = 'SET_WOOCOMMERCE_ABILITY';
@@ -31,7 +35,7 @@ export const woocommerceInitialState = {
 };
 
 // Woocommerce slice reducer
-export const woocommerceReducer = (state, action) => {
+export const woocommerceReducer = (state = woocommerceInitialState, action = {}) => {
   switch (action.type) {
     case SET_WOOCOMMERCE_CONSUMER_KEY:
       return {
@@ -224,3 +228,32 @@ export const woocommerceActionCreators = {
     type: RESET_INVALID_CREDENTIALS_ERROR
   })
 };
+
+const woocommerceRequests = {
+  loadWoocommerceSettings: defineRequest('woocommerce/loadWoocommerceSettings', (...args) => getWoocommerceSettings(...args), [
+    woocommerceActionCreators.getWoocommerceSettingsRequest,
+    woocommerceActionCreators.getWoocommerceSettingsSuccess,
+    woocommerceActionCreators.getWoocommerceSettingsError
+  ]),
+  connectWoocommerce: defineRequest('woocommerce/connectWoocommerce', (...args) => setWoocommerceSettings(...args), [
+    woocommerceActionCreators.setWoocommerceSettingsRequest,
+    woocommerceActionCreators.setWoocommerceSettingsSuccess,
+    woocommerceActionCreators.setWoocommerceSettingsError
+  ]),
+  saveWoocommerceOptions: defineRequest('woocommerce/saveWoocommerceOptions', (...args) => updateWoocommerceSettings(...args), [
+    woocommerceActionCreators.setWoocommerceSettingsRequest,
+    woocommerceActionCreators.setWoocommerceSettingsSuccess,
+    woocommerceActionCreators.setWoocommerceSettingsError
+  ]),
+  disconnectWoocommerce: defineRequest('woocommerce/disconnectWoocommerce', (...args) => disconnectWoocommerceStore(...args), [
+    woocommerceActionCreators.disconnectWoocommerceStoreRequest,
+    woocommerceActionCreators.disconnectWoocommerceStoreSuccess,
+    woocommerceActionCreators.disconnectWoocommerceStoreError
+  ])
+};
+
+export const woocommerceEffects = requestActions(woocommerceRequests);
+
+export function* woocommerceSaga() {
+  yield* watchRequests(woocommerceRequests);
+}

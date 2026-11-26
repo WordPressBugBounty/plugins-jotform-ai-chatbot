@@ -3,9 +3,9 @@
 Contributors: Jotform
 Tags: AI, chatbot, chatGPT, helpdesk, live chat
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.8.8
+Stable tag: 3.8.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -179,6 +179,11 @@ See [the Jotform AI Chatbot WordPress Plugin support page](https://wordpress.org
 5. How It Works
 
 == Changelog ==
+= 3.8.9 (2026-11-26) =
+* Fixed - Show avatar and greeting changes immediately in the chatbot preview
+* Updated - Refresh the chatbot editor's dependencies
+* Update: Tested up to WordPress 7.2 and readme.txt file updated
+
 = 3.8.8 (2026-11-20) =
 * Fixed - Show WooCommerce order summaries and product cards in saved conversations on the WordPress Conversations page
 

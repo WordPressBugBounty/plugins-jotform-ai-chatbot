@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { interactWithPlatform, saveInstallment } from '../../api';
+import { saveInstallment } from '../../api';
 import {
   ALL_TEXTS,
   POSITION, SELECTION_OPTIONS, SELECTION_TYPE_LABELS, SELECTION_TYPE_VALUES,
@@ -20,7 +20,7 @@ import Chip from './Chip';
 import InfoBox from './InfoBox';
 
 const AdvancedVisibility = () => {
-  const { state, dispatch, asyncDispatch } = useWizard();
+  const { state, dispatch } = useWizard();
   const {
     step, platformSettings: { PLATFORM_PAGES }, selectedPages, isPublished
   } = state;
@@ -47,15 +47,10 @@ const AdvancedVisibility = () => {
   }, [inputValue, selectionType, urlMatchType, selectedItems]);
 
   useEffectIgnoreFirst(() => {
-    const handleSaveWpPageChanges = async () => {
+    const handleSaveWpPageChanges = () => {
       saveInstallment(`saveWpPageChangesButton_${toCamelCase(step)}Step`);
       const pagesData = { action: 'update', key: 'pages', value: JSON.stringify(selectedItems) };
-      await asyncDispatch(
-        () => interactWithPlatform(pagesData),
-        ACTION_CREATORS.savePlatformAgentPagesRequest,
-        ACTION_CREATORS.savePlatformAgentPagesSuccess,
-        ACTION_CREATORS.savePlatformAgentPagesError
-      );
+      dispatch(ACTION_CREATORS.savePlatformAgentPages(pagesData));
     };
     handleSaveWpPageChanges();
     dispatch(ACTION_CREATORS.setSelectedPages(selectedItems));
