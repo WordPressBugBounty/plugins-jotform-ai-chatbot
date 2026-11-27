@@ -59,7 +59,7 @@ const QuestionAnswer = ({
               ref={questionRef}
             />
             <div className='answer-wrapper'>
-              <span className='answer-title'>ALL_TEXTS.ANSWER</span>
+              <span className='answer-title'>{ALL_TEXTS.ANSWER}</span>
               <Textarea
                 className='w-full h-52 border border-navy-100 radius'
                 size='medium'

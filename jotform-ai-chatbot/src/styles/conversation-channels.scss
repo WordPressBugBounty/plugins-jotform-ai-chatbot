@@ -1,0 +1,208 @@
+.jaic-conversation-avatar {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex-shrink: 0;
+
+  > img,
+  > svg,
+  &-initial {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+
+  > img {
+    object-fit: cover;
+  }
+
+  &-initial {
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px var(--jfv-blue-200);
+    background-color: var(--jfv-blue-100);
+    color: var(--jfv-navy-700);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  &-channel {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset-block-end: -2px;
+    inset-inline-end: -3px;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 50%;
+    background: var(--jfv-white);
+
+    > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+}
+
+.jaic-gmail-reply {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+
+  .jaic-gmail-status {
+    justify-self: end;
+    color: var(--jfv-navy-300);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .jaic-gmail-body {
+    padding: 4px 20px;
+    border: 1px solid var(--jfv-gray-50);
+    border-radius: 16px 0 16px 16px;
+    background: var(--jfv-white);
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+.jaic-gmail-draft {
+  overflow: hidden;
+  background: var(--jfv-white);
+  border: 1px solid var(--jfv-navy-100);
+  border-radius: 16px;
+
+  &[data-unsent][open] {
+    border-color: var(--jfv-yellow-300);
+  }
+
+  &:not([open]) {
+    border-radius: 999px;
+
+    .jaic-gmail-summary {
+      padding: 6px 12px;
+    }
+  }
+
+  .jaic-gmail-summary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 20px;
+    cursor: pointer;
+    list-style: none;
+
+    &:focus:not(:focus-visible) {
+      outline: none;
+      box-shadow: none;
+    }
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      transform: rotate(45deg);
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      margin-inline-start: auto;
+    }
+
+    strong {
+      color: var(--jfv-ai-default);
+      font-weight: 600;
+    }
+  }
+
+  &[open] .jaic-gmail-summary::after {
+    transform: rotate(225deg);
+  }
+}
+
+.jaic-gmail-warning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--jfv-yellow-100);
+
+  > svg {
+    color: var(--jfv-yellow-600);
+    flex-shrink: 0;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+    background: var(--jfv-white);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--jfv-navy-500);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--jfv-navy-10);
+    }
+  }
+}
+
+#jfpChatbot-app .jaic-gmail-draft > .jaic-gmail-body {
+  padding: 20px;
+}
+
+#jfpChatbot-app .jaic-gmail-body {
+  overflow: auto;
+  overflow-wrap: anywhere;
+
+  p,
+  ul,
+  ol {
+    margin: 0 0 12px;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.jaic-instagram-media {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  border-inline-start: 3px solid var(--jfv-navy-100);
+  padding-inline-start: 10px;
+
+  img,
+  video {
+    max-width: min(240px, 100%);
+    max-height: 280px;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+
+  > span {
+    color: var(--jfv-navy-300);
+  }
+}

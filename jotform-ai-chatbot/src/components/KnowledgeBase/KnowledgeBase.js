@@ -1,124 +1,134 @@
-import React, { useEffect, useState } from 'react';
-import get from 'lodash/get';
+import React, { useEffect, useRef, useState } from 'react';
 import { array, bool, func } from 'prop-types';
 
 import '../../styles/knowledge-base.scss';
 
-import { TRAIN_TYPES } from '../../constants';
-import { IconMessagePlusFilled } from '../UI/Icon';
+import { ALL_TEXTS, TRAIN_TYPES } from '../../constants';
+import Button from '../UI/Button';
+import { IconMessagePlusFilled, IconPlusSquareFilled } from '../UI/Icon';
 import AutoTrainInfoBox from './AutoTrainInfoBox';
 import InfoBox from './InfoBox';
 import MaterialEditor from './MaterialEditor';
 import MaterialList from './MaterialList';
+import MaterialSearch from './MaterialSearch';
 import MaterialSelection from './MaterialSelection';
 
-const shouldRenderBackButton = (step, totalMaterials) => {
-  if (step === 'list') {
-    return false;
-  }
-  if (step === 'select') {
-    return totalMaterials > 0;
-  }
-  return true;
+const OVERVIEW_HEADER = {
+  name: ALL_TEXTS.KNOWLEDGE_BASE,
+  desc: ALL_TEXTS.KNOWLEDGE_BASE_DESCRIPTION,
+  icon: <IconMessagePlusFilled />
 };
 
 const KnowledgeBase = ({
-  materials,
-  isLoadingMaterials,
-  handleAdd,
-  handleEdit,
-  handleDelete,
-  handleBulkDelete
+  materials, isLoadingMaterials, handleAdd, handleEdit, handleDelete
 }) => {
-  const [step, setStep] = useState('list'); // 'list' | 'select' | 'editor'
-  const [editingMaterialID, setEditingMaterialId] = useState('');
-  const editingMaterial = materials.find(material => material.uuid === editingMaterialID);
-  const [materialType, setMaterialType] = useState(''); // 'TEXT' | 'URL' | 'DOCUMENT' | 'QA';
-
-  const totalMaterials = materials.length;
-  const isEditMode = !!editingMaterialID;
-
-  useEffect(() => {
-    if (editingMaterialID) {
-      setStep('editor');
-    }
-  }, [editingMaterialID]);
+  const [{ filter, editor }, setNavigation] = useState({ filter: 'ALL', editor: null });
+  const [searchText, setSearchText] = useState('');
+  const headingRef = useRef(null);
+  const focusHeading = useRef(false);
+  const isUnanswered = filter === 'QA_ACTION_REQUIRED';
+  const sourceType = isUnanswered ? 'QA' : filter;
+  const isOverview = filter === 'ALL' && !searchText.trim();
+  const editingMaterial = editor?.id ? materials.find(material => material.uuid === editor.id) : undefined;
+  const header = TRAIN_TYPES[editor?.type ?? sourceType] ?? OVERVIEW_HEADER;
 
   useEffect(() => {
-    if (isLoadingMaterials || materials.length > 0) {
-      setStep('list');
-      return;
+    if (focusHeading.current) {
+      headingRef.current?.focus();
+      focusHeading.current = false;
     }
-    if (!isLoadingMaterials && materials.length === 0) {
-      setStep('select');
+  }, [filter, editor]);
+
+  const openEditor = (type, id) => {
+    focusHeading.current = true;
+    setNavigation({ filter, editor: { type, id } });
+  };
+
+  const openSource = (type, hasEntries) => {
+    if (hasEntries) {
+      focusHeading.current = true;
+      setNavigation({ filter: type, editor: null });
+    } else {
+      openEditor(type);
     }
-  }, [isLoadingMaterials, materials]);
+  };
 
   const handleBack = () => {
-    const orderedSteps = ['list', 'select', 'editor'];
-    const currStepIndex = orderedSteps.indexOf(step);
-    const stepCount = isEditMode ? 2 : 1;
-    if (currStepIndex > 0) {
-      setMaterialType('');
-      setStep(orderedSteps[currStepIndex - stepCount]);
-      setEditingMaterialId('');
+    focusHeading.current = true;
+    if (editor) {
+      setNavigation({ filter, editor: null });
+      return;
     }
+    setSearchText('');
+    setNavigation({ filter: 'ALL', editor: null });
   };
 
-  const stepComponents = {
-    list: <MaterialList {...{
-      materials,
-      editingMaterialID,
-      setEditingMaterialId,
-      step,
-      setStep,
-      isLoadingMaterials,
-      handleAdd,
-      onEditClick: handleEdit,
-      onDeleteClick: handleDelete,
-      handleBulkDelete,
-      setMaterialType
-    }}
-    />,
-    select: <MaterialSelection {...{
-      materialType, setMaterialType, setStep
-    }}
-    />,
-    editor: <MaterialEditor {...{
-      materialType,
-      step,
-      editingMaterialID,
-      editingMaterial,
-      setEditingMaterialId,
-      setMaterialType,
-      setStep,
-      handleAdd,
-      handleEdit
-    }}
-    />
+  const handleSaved = () => {
+    setNavigation(current => {
+      if (current.editor !== editor) return current;
+      return {
+        filter: current.filter === 'ALL' && !editor.id ? editor.type : current.filter,
+        editor: null
+      };
+    });
   };
-
-  const isDetailsVisible = (step !== 'list');
 
   return (
     <div className='jfKnowledgeBase'>
-      {step === 'list' && !isLoadingMaterials && <AutoTrainInfoBox />}
-      {(step !== 'list') && (
       <InfoBox
-        {...get(TRAIN_TYPES, materialType, {
-          name: 'Knowledge Base',
-          desc: 'Train your chatbot for context-aware responses to ensure accurate replies',
-          icon: <IconMessagePlusFilled />
-        })}
-        {...(shouldRenderBackButton(step, totalMaterials) && { isBackVisible: true, handleBack })}
-        {...(isDetailsVisible && {
-          isNameVisible: true,
-          isDescVisible: true,
-          isIconVisible: true
-        })}
+        {...header}
+        headingRef={headingRef}
+        handleBack={editor || filter !== 'ALL' ? handleBack : undefined}
       />
+      {editor ? (
+        <MaterialEditor
+          materialType={editor.type}
+          editingMaterialID={editor.id}
+          editingMaterial={editingMaterial}
+          onSaved={handleSaved}
+          handleAdd={handleAdd}
+          handleEdit={handleEdit}
+        />
+      ) : (
+        <>
+          {isOverview && !isLoadingMaterials && materials.length > 0 && <AutoTrainInfoBox />}
+          {filter !== 'ALL' && (
+            <Button
+              startIcon={<IconPlusSquareFilled />}
+              onClick={() => openEditor(sourceType)}
+              disabled={isLoadingMaterials || isUnanswered}
+              fullWidth
+            >
+              {ALL_TEXTS.ADD_NEW_KNOWLEDGE}
+            </Button>
+          )}
+          <div className='knowledge-divider' />
+          <MaterialSearch
+            filter={filter}
+            searchText={searchText}
+            onFilterChange={value => setNavigation({ filter: value, editor: null })}
+            onSearchChange={setSearchText}
+          />
+          {isLoadingMaterials && (
+            <div className='knowledge-base-loading-wrapper' role='status' aria-label={ALL_TEXTS.LOADING}>
+              <div className='create-page-loading--spinner small' />
+            </div>
+          )}
+          {!isLoadingMaterials && isOverview && (
+            <MaterialSelection materials={materials} onSelect={openSource} />
+          )}
+          {!isLoadingMaterials && !isOverview && (
+            <MaterialList
+              materials={materials}
+              materialTypeFilter={sourceType}
+              materialStatusFilter={isUnanswered ? 'ACTION_REQUIRED' : ''}
+              searchText={searchText}
+              onEditClick={(id, type) => openEditor(type, id)}
+              onDeleteClick={handleDelete}
+            />
+          )}
+        </>
       )}
-      {stepComponents[step]}
     </div>
   );
 };
@@ -126,10 +136,9 @@ const KnowledgeBase = ({
 export default KnowledgeBase;
 
 KnowledgeBase.propTypes = {
-  materials: array,
+  materials: array.isRequired,
   isLoadingMaterials: bool,
   handleAdd: func,
   handleEdit: func,
-  handleDelete: func,
-  handleBulkDelete: func
+  handleDelete: func
 };

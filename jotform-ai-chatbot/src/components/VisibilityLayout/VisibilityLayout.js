@@ -19,7 +19,7 @@ const VisibilityLayout = () => {
   } = state;
 
   const {
-    pulse, position, autoOpenChatIn, layout
+    greeting, pulse, position, autoOpenChatIn, layout
   } = customizations;
 
   const [selectedLayout, setSelectedLayout] = useState(layout);
@@ -70,6 +70,7 @@ const VisibilityLayout = () => {
               colorStyle='default'
               size='small'
               theme='light'
+              ariaLabel={ALL_TEXTS.LAYOUT}
               value={selectedLayout}
               onChange={handleChangeLayout}
             >
@@ -118,16 +119,17 @@ const VisibilityLayout = () => {
         </div>
         {selectedLayout === VISIBILITY_LAYOUT.MINIMAL.value && (
           <>
-            {/* pulse */}
-            <div className='customize-option pulse'>
-              <div className='jfpContent-wrapper--customization-title'>
-                <div>
-                  <h3>{ALL_TEXTS.PULSING}</h3>
-                  <p>{ALL_TEXTS.ADD_A_PULSE_EFFECT}</p>
+            {greeting === VERBAL_TOGGLE.YES && (
+              <div className='customize-option pulse'>
+                <div className='jfpContent-wrapper--customization-title'>
+                  <div>
+                    <h3>{ALL_TEXTS.PULSING}</h3>
+                    <p>{ALL_TEXTS.ADD_A_PULSE_EFFECT}</p>
+                  </div>
+                  <Toggle ariaLabel={ALL_TEXTS.PULSING} checked={pulseBool} onChange={() => handleChangePulsing(!pulseBool)} />
                 </div>
-                <Toggle checked={pulseBool} onChange={() => handleChangePulsing(!pulseBool)} />
               </div>
-            </div>
+            )}
             {/* open by default */}
             <div className='customize-option open'>
               <div className='jfpContent-wrapper--customization-title'>
@@ -140,6 +142,7 @@ const VisibilityLayout = () => {
                 colorStyle='default'
                 size='small'
                 theme='light'
+                ariaLabel={ALL_TEXTS.OPEN_BY_DEFAULT}
                 value={autoOpenChatIn}
                 onChange={value => handleOpenByDefaultChange(value)}
               >

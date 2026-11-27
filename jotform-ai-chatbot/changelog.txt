@@ -1,5 +1,13 @@
 *** Jotform AI Chatbot Changelog ***
 
+2026-11-27 - version 3.9.0
+* Added - Show Gmail drafts and sent replies, along with Instagram stories and post comments, in Conversations
+* Fixed - Reflect agent name, role, avatar, and theme changes in the open chatbot preview
+* Fixed - Refresh the preview chat when language, tone, chattiness, or chat guidelines change
+* Fixed - Update greeting and pulsing in the preview and keep the Extended launcher in position
+* Updated - Improve Knowledge Base navigation, filters, and material cards
+* Fixed - Align the Website Widgets banner with the plugin content on desktop and mobile
+
 2026-11-26 - version 3.8.9
 * Fixed - Show avatar and greeting changes immediately in the chatbot preview
 * Updated - Refresh the chatbot editor's dependencies

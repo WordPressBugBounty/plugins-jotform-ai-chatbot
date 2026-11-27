@@ -58,8 +58,6 @@ const SettingsTab = () => {
             onClick={() => handleTabClick(WOOCOMMERCE)}
           >
             {ALL_TEXTS.WOO_COMMERCE}
-            {' '}
-            <span className='new-badge'>New</span>
           </Button>
         </li>
         {/* <li className='jfpContent-wrapper--settings-panel-btn'>

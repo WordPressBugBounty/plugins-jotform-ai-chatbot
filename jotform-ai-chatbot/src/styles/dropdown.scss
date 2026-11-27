@@ -26,3 +26,42 @@
     box-shadow: none !important;
   }
 }
+
+.jfDropdown--button {
+  align-items: center;
+  padding-inline-end: 28px !important;
+  text-align: start;
+  cursor: pointer;
+}
+
+.jfDropdown-options {
+  z-index: 4;
+  width: var(--button-width);
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--jfv-navy-100);
+  border-radius: 4px;
+  background: var(--jfv-white);
+  box-shadow: 0 8px 16px rgba(10, 21, 81, 0.16);
+}
+
+.jfDropdown-option {
+  padding: 8px 12px;
+  border-radius: 4px;
+  color: var(--jfv-navy-700);
+  cursor: pointer;
+
+  &[data-focus] {
+    background: var(--jfv-blue-50);
+  }
+
+  &[data-selected] {
+    font-weight: 600;
+  }
+
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

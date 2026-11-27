@@ -63,13 +63,6 @@ const Abilities = ({ isConnected }) => {
           </div>
           <Toggle ariaLabel={`${ALL_TEXTS.SHOW_ORDER_STATUS} Toggle`} checked={showOrderStatus} onChange={() => handleToggleChange(WOO_COMMERCE_PROPERTIES.ORDER_TRACKING, !showOrderStatus)} />
         </div>
-        {/* manage refunds */}
-        <div className='jfpContent-wrapper--settings-options-ability-select'>
-          <div>
-            <h4>{ALL_TEXTS.MANAGE_REFUNDS}<span className='badge'>{ALL_TEXTS.COMING_SOON}</span></h4>
-            <p>{ALL_TEXTS.HANDLE_REFUND_REQUESTS}</p>
-          </div>
-        </div>
       </div>
     </div>
   );

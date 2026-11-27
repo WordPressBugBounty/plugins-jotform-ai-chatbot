@@ -63,7 +63,8 @@ const CropImageModal = ({
       });
       const croppedImage = croppedCanvas.toDataURL('image/png', 1);
       cropperElement.disable();
-      const file = base64ToFile(croppedImage, imageSrc.name, imageSrc.type);
+      const croppedFileName = `${imageSrc.name.replace(/\.[^.]+$/, '')}.png`;
+      const file = base64ToFile(croppedImage, croppedFileName, 'image/png');
       if (onSelectImage) {
         onSelectImage(file);
         closeModal();

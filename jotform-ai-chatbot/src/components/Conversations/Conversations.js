@@ -1,57 +1,63 @@
 import React, { forwardRef } from 'react';
 import cx from 'classnames';
+import DOMPurify from 'dompurify';
 import {
-  arrayOf, bool, func, object
+  arrayOf, bool, func, object, string
 } from 'prop-types';
 
-import AvatarPlaceholder from '../../assets/svg/user-no-avatar.svg';
 import { ALL_TEXTS } from '../../constants';
 import { useNormalizedConversations } from '../../hooks';
 import { getElapsedTime } from '../../utils';
+import ConversationAvatar from './ConversationAvatar';
+import { getConversationDetails } from './conversationDetails';
+
+const getPlainText = value => DOMPurify.sanitize(value || '', {
+  ALLOWED_TAGS: [],
+  RETURN_DOM_FRAGMENT: true
+}).textContent.replace(/\s+/g, ' ').trim();
 
 const Conversations = forwardRef(({
   conversations, chats, currentConversationId, loading, onConversationClick
 }, ref) => {
   const normalizedConversations = useNormalizedConversations(conversations, chats);
 
-  const onClick = id => {
-    onConversationClick(id);
-  };
-
   return (
     <div ref={ref} className='jfpContent-wrapper--conversations-users-wrapper'>
-      {normalizedConversations.map(({
-        id,
-        lastMessage,
-        updated_at: updatedAt,
-        answers: { chat_filler: { answer: { fullName = ALL_TEXTS.ANONYMOUS, avatarURL, name } = {} } = {} }
-      }) => (
-        <button
-          key={id}
-          type='button'
-          onClick={() => onClick(id)}
-          className={cx('jfpContent-wrapper--conversations-users-btn', {
-            isActive: currentConversationId === id
-          })}
-        >
-          <div className='jfpContent-wrapper--conversations-users-btn-img'>
-            {avatarURL ? <img src={avatarURL} alt='user avatar' /> : <AvatarPlaceholder />}
-          </div>
-          <div className='jfpContent-wrapper--conversations-users-btn-name-cont'>
-            <h4 className='jfpContent-wrapper--conversations-users-btn-name'>{fullName || name}</h4>
-            <p className='jfpContent-wrapper--conversations-users-btn-message'>
-              {lastMessage || '—'}
-            </p>
-          </div>
-          <div className='jfpContent-wrapper--conversations-users-btn-date'>{getElapsedTime(updatedAt)}</div>
-        </button>
-      ))}
-      {loading
-        && (
-          <div className='jfpContent-wrapper--conversations-users-loader'>
-            <div className='create-page-loading--spinner xsmall' />
-          </div>
-        )}
+      {normalizedConversations.map(conversation => {
+        const { id, lastMessage, updated_at: updatedAt } = conversation;
+        const {
+          name, avatarURL, platform, subject
+        } = getConversationDetails(conversation);
+        const preview = subject || (platform === 'gmail' ? getPlainText(lastMessage) : lastMessage);
+        const initialName = platform === 'gmail' && name !== ALL_TEXTS.ANONYMOUS ? name : undefined;
+
+        return (
+          <button
+            key={id}
+            type='button'
+            onClick={() => onConversationClick(id)}
+            className={cx('jfpContent-wrapper--conversations-users-btn', {
+              isActive: currentConversationId === id
+            })}
+          >
+            <div className='jfpContent-wrapper--conversations-users-btn-img'>
+              <ConversationAvatar src={avatarURL} alt='user avatar' name={initialName} platform={platform} />
+            </div>
+            <div className='jfpContent-wrapper--conversations-users-btn-name-cont'>
+              <h4 className='jfpContent-wrapper--conversations-users-btn-name'>{name}</h4>
+              <p className='jfpContent-wrapper--conversations-users-btn-message'>
+                {preview || '—'}
+              </p>
+            </div>
+            <div className='jfpContent-wrapper--conversations-users-btn-date'>{getElapsedTime(updatedAt)}</div>
+          </button>
+        );
+      })}
+      {loading && (
+        <div className='jfpContent-wrapper--conversations-users-loader'>
+          <div className='create-page-loading--spinner xsmall' />
+        </div>
+      )}
     </div>
   );
 });
@@ -61,7 +67,7 @@ Conversations.displayName = 'Conversations';
 Conversations.propTypes = {
   conversations: arrayOf(object),
   chats: object,
-  currentConversationId: bool,
+  currentConversationId: string,
   loading: bool,
   onConversationClick: func
 };

@@ -3,20 +3,18 @@
   align-items: center;
   gap: 12px;
   &--back-btn {
-    svg {
-      width: 100%;
-      height: auto;
-    }
+    width: 40px;
+    padding: 0;
   }
   &--icon {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 4px;
     padding: 8px;
     color: var(--jfv-white);
     flex-shrink: 0;
     &:not(.success) {
-      background-color: var(--jfv-purple-400);
+      background-color: var(--jfv-ai-light);
     }
     &.success {
       background-color: var(--jfv-green-400);
@@ -39,6 +37,8 @@
     flex-direction: column;
   }
   &--name {
+    margin: 0;
+    text-transform: uppercase;
     font-weight: 500;
     color: var(--jfv-navy-700);
     font-size: 16px;

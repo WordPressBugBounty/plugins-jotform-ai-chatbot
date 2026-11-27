@@ -1,5 +1,6 @@
-import { PLATFORMS } from '../constants';
+import { PLATFORMS, VISIBILITY_LAYOUT } from '../constants';
 import { platformSettings } from './platformSingleton';
+import { getPreviewDesign } from './previewEmbed';
 import { getEmbedSource } from './utils';
 
 let embedScriptPromise;
@@ -26,10 +27,7 @@ export const initAgent = async ({
   agentId,
   customizations = {},
   customAvatarUrl: customAvatarURL = '',
-  agentBackgroundStart,
-  agentBackgroundEnd,
-  sendButtonBackground,
-  sendButtonIconColor
+  ...theme
 }, signal) => {
   const { PLATFORM, PROVIDER_URL } = platformSettings;
 
@@ -39,13 +37,12 @@ export const initAgent = async ({
   return global.AgentInitializer?.init({
     rootId: 'agent-preview-root',
     formID: agentId,
-    queryParams: ['skipWelcome=1', 'isAIAgentAllowed=1'],
+    queryParams: ['skipWelcome=1', 'isAIAgentAllowed=1', 'wordpressChatbotPreview=1'],
     domain: Object.values(PLATFORMS).includes(PLATFORM) ? PROVIDER_URL : global.location.origin,
     isInitialOpen: global.innerWidth > 1024,
     isDraggable: false,
-    background: `linear-gradient(180deg, ${agentBackgroundStart} 0%, ${agentBackgroundEnd} 100%)`,
-    buttonBackgroundColor: sendButtonBackground,
-    buttonIconColor: sendButtonIconColor,
+    ...getPreviewDesign(theme),
+    ...(customizations.layout === VISIBILITY_LAYOUT.EXTENDED.value && { embedModeVariant: '4.2' }),
     variant: false,
     ...(customAvatarURL && { customAvatarURL }),
     customizations: { ...customizations }

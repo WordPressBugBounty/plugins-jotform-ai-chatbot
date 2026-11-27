@@ -5,7 +5,7 @@ import { PLATFORMS, STEPS } from '../constants';
 import { useWizard } from '../hooks';
 import { ACTION_CREATORS, waitForRequest } from '../store';
 import {
-  awaitFor, getRootElement, isConversationsPage, isGuest, isSettingsPage, resetAgentPreviewRoot,
+  awaitFor, getRootElement, isConversationsPage, isGuest, isSettingsPage,
   toggleConversationItems
 } from '../utils';
 import ConnectionRecovery from './ConnectionRecovery';
@@ -20,7 +20,6 @@ import {
   VisibilityStep
 } from './Steps';
 import SettingsStep from './Steps/SettingsStep';
-import WhatsNewModal from './WhatsNewModal';
 import WizardTabs from './WizardTabs';
 
 const Wizard = props => {
@@ -59,13 +58,6 @@ const Wizard = props => {
       dispatch(ACTION_CREATORS.setStep(urlStep));
     }
   }, [previewAgentId]);
-
-  // reset agent preview root & set step as query param
-  useEffect(() => {
-    if (step === STEPS.INITIAL) {
-      resetAgentPreviewRoot();
-    }
-  }, [step]);
 
   // save agent id to platform
   useEffect(() => {
@@ -178,7 +170,6 @@ const Wizard = props => {
   const CurrentStep = stepMap[step];
   const disconnectAgent = async () => {
     await waitForRequest(dispatch, ACTION_CREATORS.disconnectWebsiteAgent());
-    resetAgentPreviewRoot();
     fetchExistingAgents();
     if (isSettingsPage() || isConversationsPage()) {
       window.location.assign('admin.php?page=jotform_ai_chatbot');
@@ -209,7 +200,6 @@ const Wizard = props => {
         )}
       </div>
       <Footer platformDomain={PLATFORM_DOMAIN} platformPluginVersion={PLATFORM_PLUGIN_VERSION} />
-      <WhatsNewModal isOpen onCloseClick={f => f} onOkClick={f => f} />
     </>
   );
 };

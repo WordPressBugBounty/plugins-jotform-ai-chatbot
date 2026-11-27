@@ -12,9 +12,7 @@ import {
 
 const MaterialEditor = ({
   materialType,
-  setMaterialType,
-  setEditingMaterialId,
-  setStep,
+  onSaved,
   handleAdd,
   handleEdit,
   editingMaterialID,
@@ -36,19 +34,13 @@ const MaterialEditor = ({
 
   if (!editorType) return null;
 
-  const resetView = () => {
-    setMaterialType('');
-    setEditingMaterialId('');
-    setStep('list');
-    setErrorMsg('');
-  };
   const _handleAdd = payload => {
     setIsSaving(true);
     // wrapped in promise to avoid checking wether it returns a promise or not
     Promise.resolve(
       handleAdd?.(payload)
     )
-      .then(resetView)
+      .then(onSaved)
       .catch(() => { setErrorMsg(ALL_TEXTS.AN_ERROR_OCCURED); })
       .finally(() => { setIsSaving(false); });
   };
@@ -56,7 +48,7 @@ const MaterialEditor = ({
   const _handleEdit = payload => {
     const { status, type, ...payloadData } = payload;
     if (isEmpty(payloadData)) {
-      return resetView();
+      return onSaved();
     }
 
     setIsSaving(true);
@@ -64,9 +56,9 @@ const MaterialEditor = ({
     Promise.resolve(
       handleEdit?.(editingMaterialID, payload)
     )
-      .then(resetView)
+      .then(onSaved)
       .catch(() => { setErrorMsg(ALL_TEXTS.AN_ERROR_OCCURED); })
-      .finally(() => { setIsSaving(true); });
+      .finally(() => { setIsSaving(false); });
   };
 
   const handleSave = payload => {
@@ -114,12 +106,10 @@ const MaterialEditor = ({
 
 MaterialEditor.propTypes = {
   materialType: string.isRequired,
-  setMaterialType: func.isRequired,
-  setEditingMaterialId: func.isRequired,
-  setStep: func.isRequired,
+  onSaved: func.isRequired,
   handleAdd: func.isRequired,
   handleEdit: func.isRequired,
-  editingMaterialID: string.isRequired,
+  editingMaterialID: string,
   editingMaterial: object
 };
 

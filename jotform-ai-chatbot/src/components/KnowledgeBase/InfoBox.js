@@ -1,43 +1,35 @@
 import React from 'react';
 import classnames from 'classnames';
 import {
-  bool, func, node, string
+  func, node, object, string
 } from 'prop-types';
 
 import '../../styles/infobox.scss';
 
+import { ALL_TEXTS } from '../../constants';
 import Button from '../UI/Button';
 import { IconChevronLeft } from '../UI/Icon';
 
 const InfoBox = ({
-  icon,
-  name,
-  desc,
-  isBackVisible = false,
-  iconClassName,
-  isNameVisible = false,
-  isDescVisible = false,
-  isIconVisible = false,
-  handleBack = f => f
+  icon, name, desc, iconClassName, headingRef, handleBack
 }) => (
   <div className='jfInfobox'>
-    {isBackVisible && (
-    <Button
-      colorStyle='secondary'
-      variant='ghost'
-      startIcon={<IconChevronLeft />}
-      onClick={handleBack}
-      className='jfInfobox--back-btn'
-    />
+    {handleBack && (
+      <Button
+        aria-label={ALL_TEXTS.BACK}
+        colorStyle='neutral'
+        variant='ghost'
+        startIcon={<IconChevronLeft />}
+        onClick={handleBack}
+        className='jfInfobox--back-btn'
+      />
     )}
-    {isIconVisible && icon && (
-    <div className={classnames('jfInfobox--icon', iconClassName)}>
+    <div className={classnames('jfInfobox--icon', iconClassName)} aria-hidden='true'>
       {icon}
     </div>
-    )}
     <div className='jfInfobox--content'>
-      {isNameVisible && <span className='jfInfobox--name'>{name}</span>}
-      {isDescVisible && <span className='jfInfobox--desc'>{desc}</span>}
+      <h2 className='jfInfobox--name' ref={headingRef} tabIndex={-1}>{name}</h2>
+      <span className='jfInfobox--desc'>{desc}</span>
     </div>
   </div>
 );
@@ -45,13 +37,10 @@ const InfoBox = ({
 export default InfoBox;
 
 InfoBox.propTypes = {
-  icon: node,
-  name: string,
-  desc: string,
+  icon: node.isRequired,
+  name: string.isRequired,
+  desc: string.isRequired,
   handleBack: func,
-  isBackVisible: bool,
   iconClassName: string,
-  isNameVisible: bool,
-  isDescVisible: bool,
-  isIconVisible: bool
+  headingRef: object.isRequired
 };

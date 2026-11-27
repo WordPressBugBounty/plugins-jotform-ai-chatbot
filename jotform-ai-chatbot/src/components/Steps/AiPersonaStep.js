@@ -1,5 +1,5 @@
 import React, {
-  useCallback, useEffect, useState
+  useEffect, useMemo
 } from 'react';
 import debounce from 'lodash/debounce';
 
@@ -10,7 +10,7 @@ import {
   ALL_TEXTS, CHATTINESS_LEVELS, CUSTOMIZATION_KEYS,
   LANGUAGES, TONE_OF_VOICES, VERBAL_TOGGLE, VISIBILITY_LAYOUT, WRITING_DEBOUNCE_TIMEOUT
 } from '../../constants';
-import { useHideGreetingTooltip, useWizard } from '../../hooks';
+import { useWizard } from '../../hooks';
 import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { toCamelCase } from '../../utils';
 import Avatar from '../Avatar';
@@ -30,7 +30,9 @@ const AiPersonaStep = () => {
   const {
     step,
     agentName,
+    agentNameDraft,
     agentRole,
+    agentRoleDraft,
     agentLanguage,
     agentToneOfVoice,
     customizations,
@@ -43,29 +45,17 @@ const AiPersonaStep = () => {
 
   const greetingBool = greeting === VERBAL_TOGGLE.YES;
 
-  const [agentNameState, setAgentNameState] = useState(agentName);
-  const [agentRoleState, setAgentRoleState] = useState(agentRole);
-
-  useEffect(() => {
-    setAgentNameState(agentName);
-  }, [agentName]);
-
   useEffect(() => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
-  useHideGreetingTooltip(greetingBool);
-
-  // agent name
-  const updateAgentName = async value => {
-    await waitForRequest(dispatch, ACTION_CREATORS.saveAgentIdentity(previewAgentId, { name: value }, PROVIDER_API_KEY));
-    dispatch(ACTION_CREATORS.setAgentName(value));
-  };
-
-  const debouncedUpdateAgentName = useCallback(debounce(updateAgentName, WRITING_DEBOUNCE_TIMEOUT), []);
+  const debouncedUpdateAgentName = useMemo(() => debounce(async value => {
+    const result = await waitForRequest(dispatch, ACTION_CREATORS.saveAgentIdentity(previewAgentId, { name: value }, PROVIDER_API_KEY));
+    if (result !== null) dispatch(ACTION_CREATORS.setAgentName(value, previewAgentId));
+  }, WRITING_DEBOUNCE_TIMEOUT), [dispatch, previewAgentId, PROVIDER_API_KEY]);
 
   const handleNameChange = value => {
-    setAgentNameState(value);
+    dispatch(ACTION_CREATORS.setAgentNameDraft(value));
     debouncedUpdateAgentName(value);
   };
 
@@ -79,22 +69,23 @@ const AiPersonaStep = () => {
     dispatch(ACTION_CREATORS.updatePopover({ [CUSTOMIZATION_KEYS.GREETING]: verbalVal }));
   };
 
-  // agent role & chattiness
+  // agent properties
   const updateAgentProp = async (prop, value) => {
-    await waitForRequest(dispatch, ACTION_CREATORS.saveAgentProperty(previewAgentId, { prop, type: 'agent', value }, PROVIDER_API_KEY));
+    const result = await waitForRequest(dispatch, ACTION_CREATORS.saveAgentProperty(previewAgentId, { prop, type: 'agent', value }, PROVIDER_API_KEY));
+    if (!result?.props) return;
     if (prop === 'chattiness') dispatch(ACTION_CREATORS.setAgentChattiness(value));
     if (prop === 'language') dispatch(ACTION_CREATORS.setAgentLanguage(value));
     if (prop === 'tone') dispatch(ACTION_CREATORS.setAgentToneOfVoice(value));
   };
 
-  const updateAgentRole = async value => {
-    await updateAgentProp('role', value);
-    dispatch(ACTION_CREATORS.setAgentRole(value));
-  };
+  const debouncedUpdateAgentRole = useMemo(() => debounce(async value => {
+    const property = { prop: 'role', type: 'agent', value };
+    const result = await waitForRequest(dispatch, ACTION_CREATORS.saveAgentProperty(previewAgentId, property, PROVIDER_API_KEY));
+    if (result?.props) dispatch(ACTION_CREATORS.setAgentRole(result.props.value, previewAgentId));
+  }, WRITING_DEBOUNCE_TIMEOUT), [dispatch, previewAgentId, PROVIDER_API_KEY]);
 
-  const debouncedUpdateAgentRole = useCallback(debounce(updateAgentRole, WRITING_DEBOUNCE_TIMEOUT), []);
   const handleAgentRoleChange = value => {
-    setAgentRoleState(value);
+    dispatch(ACTION_CREATORS.setAgentRoleDraft(value));
     debouncedUpdateAgentRole(value);
   };
 
@@ -118,7 +109,7 @@ const AiPersonaStep = () => {
           </div>
           <Input
             type='text'
-            value={agentNameState}
+            value={agentNameDraft ?? agentName ?? ''}
             onChange={e => handleNameChange(e.target.value)}
           />
         </div>
@@ -131,7 +122,7 @@ const AiPersonaStep = () => {
           </div>
           <Input
             type='text'
-            value={agentRoleState}
+            value={agentRoleDraft ?? agentRole ?? ''}
             onChange={e => handleAgentRoleChange(e.target.value)}
           />
           <div className='role-options'>
@@ -159,19 +150,12 @@ const AiPersonaStep = () => {
             <p>{ALL_TEXTS.SELECT_THE_LANGUAGE}</p>
           </div>
           <Dropdown
-            colorStyle='default'
-            size='small'
-            theme='light'
+            ariaLabel={ALL_TEXTS.DEFAULT_LANGUAGE}
             value={agentLanguage}
             onChange={value => handleAgentPropChange('language', value)}
           >
             {LANGUAGES.map(({ value, text, icon }) => (
-              <option
-                key={value}
-                value={value}
-              >
-                {`${icon} ${text}`}
-              </option>
+              <option key={value} value={value}>{`${icon} ${text}`}</option>
             ))}
           </Dropdown>
         </div>
@@ -182,9 +166,7 @@ const AiPersonaStep = () => {
             <p>{ALL_TEXTS.SELECT_HOW_TO_COMMUNICATE}</p>
           </div>
           <Dropdown
-            colorStyle='default'
-            size='small'
-            theme='light'
+            ariaLabel={ALL_TEXTS.TONE_OF_VOICE}
             value={agentToneOfVoice}
             onChange={value => handleAgentPropChange('tone', value)}
           >
@@ -244,7 +226,7 @@ const AiPersonaStep = () => {
             ))}
           </div>
         </div>
-        <ChatGuidelines />
+        <ChatGuidelines key={previewAgentId} />
       </div>
     </>
   );

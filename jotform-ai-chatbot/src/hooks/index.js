@@ -6,5 +6,4 @@ export { useLocalStorageModal } from './useLocalStorageModal';
 export { useEffectIgnoreFirst } from './useEffectIgnoreFirst';
 export { useElementScrollListener } from './useElementScrollListener';
 export { useNormalizedConversations } from './useNormalizedConversations';
-export { useHideGreetingTooltip } from './useHideGreetingTooltip';
 export { useAvatarFocus } from './useAvatarFocus';

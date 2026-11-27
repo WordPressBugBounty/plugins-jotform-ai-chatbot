@@ -6,16 +6,17 @@ import {
 import { generatePromiseActionType } from '../actionTypes';
 import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 import {
-  DELETE_PLATFORM_AGENT, DISCONNECT_PLATFORM_AGENT, GET_PLATFORM_AGENT, LOGOUT_FROM_JOTFORM, USE_PLATFORM_AGENT
+  DELETE_PLATFORM_AGENT, DISCONNECT_PLATFORM_AGENT, GET_PLATFORM_AGENT, LOGOUT_FROM_JOTFORM, SET_LANGUAGE, USE_PLATFORM_AGENT
 } from './commonActions';
 import { CHECK_AI_CHATBOT_LIMITS, uiActionCreators } from './uiSlice';
 
 // Internal action types (only used within this slice)
 const SET_AGENT_NAME = 'SET_AGENT_NAME';
+const SET_AGENT_NAME_DRAFT = 'SET_AGENT_NAME_DRAFT';
 const SET_AGENT_ROLE = 'SET_AGENT_ROLE';
+const SET_AGENT_ROLE_DRAFT = 'SET_AGENT_ROLE_DRAFT';
 const SET_TONE_OF_VOICE = 'SET_TONE_OF_VOICE';
 const SET_AGENT_CHATTINESS = 'SET_AGENT_CHATTINESS';
-const SET_LANGUAGE = 'SET_LANGUAGE';
 const SET_PERSONA = 'SET_PERSONA';
 
 const UPDATE_AGENT = generatePromiseActionType('UPDATE_AGENT');
@@ -24,14 +25,15 @@ const UPDATE_AGENT_PROPERTY = generatePromiseActionType('UPDATE_AGENT_PROPERTY')
 // Initial state for agent domain
 export const agentInitialState = {
   agentName: '',
+  agentNameDraft: null,
   agentRole: '',
+  agentRoleDraft: null,
   agentChattiness: '1',
   agentLanguage: 'en',
   agentToneOfVoice: '',
   persona: '',
   previewAgentId: null,
   activeViewId: null,
-  refreshPreviewForAvatar: false,
   isAgentPropertyLoading: false
 };
 
@@ -39,10 +41,18 @@ export const agentInitialState = {
 export const agentReducer = (state = agentInitialState, action = {}) => {
   switch (action.type) {
     case SET_AGENT_NAME:
-      return { ...state, agentName: action.payload.agentName };
+      if (action.payload.agentId !== state.previewAgentId || action.payload.agentName !== state.agentNameDraft) return state;
+      return { ...state, agentName: action.payload.agentName, agentNameDraft: null };
+
+    case SET_AGENT_NAME_DRAFT:
+      return { ...state, agentNameDraft: action.payload.agentNameDraft };
 
     case SET_AGENT_ROLE:
+      if (action.payload.agentId !== state.previewAgentId) return state;
       return { ...state, agentRole: action.payload.agentRole };
+
+    case SET_AGENT_ROLE_DRAFT:
+      return { ...state, agentRoleDraft: action.payload.agentRoleDraft };
 
     case SET_AGENT_CHATTINESS:
       return { ...state, agentChattiness: action.payload.agentChattiness };
@@ -54,6 +64,7 @@ export const agentReducer = (state = agentInitialState, action = {}) => {
       return { ...state, agentToneOfVoice: action.payload.toneOfVoice };
 
     case SET_PERSONA:
+      if (action.payload.agentId !== state.previewAgentId) return state;
       return { ...state, persona: action.payload.persona };
 
     case USE_PLATFORM_AGENT.SUCCESS:
@@ -77,7 +88,9 @@ export const agentReducer = (state = agentInitialState, action = {}) => {
         previewAgentId: agentID,
         activeViewId,
         agentName,
+        agentNameDraft: null,
         agentRole: agentProperties.role,
+        agentRoleDraft: null,
         agentChattiness: agentProperties.chattiness,
         agentLanguage: agentProperties.language,
         agentToneOfVoice: agentProperties.tone,
@@ -90,7 +103,6 @@ export const agentReducer = (state = agentInitialState, action = {}) => {
     case UPDATE_AGENT_PROPERTY.SUCCESS:
       return {
         ...state,
-        refreshPreviewForAvatar: action.payload.additionalPayload?.isAvatar ? !state.refreshPreviewForAvatar : state.refreshPreviewForAvatar,
         agentName: action.payload.additionalPayload?.isAvatar && action.payload.additionalPayload?.agentName ? action.payload.additionalPayload.agentName : state.agentName,
         isAgentPropertyLoading: false
       };
@@ -119,14 +131,24 @@ export const agentReducer = (state = agentInitialState, action = {}) => {
 
 // Agent action creators
 export const agentActionCreators = {
-  setAgentName: agentName => ({
+  setAgentName: (agentName, agentId) => ({
     type: SET_AGENT_NAME,
-    payload: { agentName }
+    payload: { agentName, agentId }
   }),
 
-  setAgentRole: agentRole => ({
+  setAgentNameDraft: agentNameDraft => ({
+    type: SET_AGENT_NAME_DRAFT,
+    payload: { agentNameDraft }
+  }),
+
+  setAgentRole: (agentRole, agentId) => ({
     type: SET_AGENT_ROLE,
-    payload: { agentRole }
+    payload: { agentRole, agentId }
+  }),
+
+  setAgentRoleDraft: agentRoleDraft => ({
+    type: SET_AGENT_ROLE_DRAFT,
+    payload: { agentRoleDraft }
   }),
 
   setAgentChattiness: agentChattiness => ({
@@ -144,9 +166,9 @@ export const agentActionCreators = {
     payload: { toneOfVoice }
   }),
 
-  setPersona: persona => ({
+  setPersona: (persona, agentId) => ({
     type: SET_PERSONA,
-    payload: { persona }
+    payload: { persona, agentId }
   }),
 
   updateAgentRequest: () => ({

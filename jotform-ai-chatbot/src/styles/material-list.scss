@@ -16,7 +16,7 @@
       outline: 2px solid var(--jfv-blue-100);
     }
     &-content {
-      padding: 16px 20px 20px;
+      padding: 16px 16px 20px 20px;
       border-bottom: 1px solid var(--jfv-navy-100);
       color: var(--jfv-navy-500);
       width: 100%;
@@ -99,20 +99,46 @@
             }
           }
         }
+      }
+      &-actions {
+        align-self: flex-start;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        margin-inline-start: auto;
+
+        &-count {
+          font-size: 12px;
+          line-height: 16px;
+          color: var(--jfv-navy-300);
+          white-space: nowrap;
+        }
+
         .jfButton {
           width: 22px;
           height: 22px;
           padding: 0;
-          opacity: 0;
-          margin-left: auto;
-          transition: opacity 0.2s;
-          svg {
-            transition: 0.1s all;
+          background: var(--jfv-navy-75);
+          color: var(--jfv-navy-300);
+
+          &:hover,
+          &:focus {
+            color: var(--jfv-navy-300);
           }
-        }
-        &:hover {
-          .jfButton {
-            opacity: 1;
+
+          &:hover {
+            background: var(--jfv-navy-100);
+          }
+
+          &:focus-visible {
+            outline-color: var(--jfv-blue-200);
+          }
+
+          .jfButton--icon,
+          .jfButton--icon svg {
+            width: 13px;
+            height: 13px;
           }
         }
       }
@@ -126,16 +152,39 @@
       }
     }
     &-footer {
-      padding: 4px 16px;
+      padding: 10px 16px;
       display: flex;
       justify-content: space-between;
+      gap: 8px;
       align-items: center;
       &-text {
         font-size: 12px;
         line-height: 16px;
         color: var(--jfv-navy-300);
       }
+      &-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+
+        > .jfButton {
+          padding-inline: 8px;
+        }
+      }
     }
+
+    @media (hover: hover) {
+      &-footer-actions {
+        transition: opacity 0.3s;
+      }
+
+      &:not(:hover, :has(:focus-visible, .jfMaterialItemContextMenu--button[aria-expanded='true'])) .jfMaterialList--item-footer-actions {
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
     &-error {
       background: var(--jfv-red-200);
       display: flex;
@@ -205,7 +254,8 @@
       width: 16px;
       height: 16px;
     }
-    &:hover {
+    &:hover,
+    &[aria-expanded='true'] {
       background: var(--jfv-navy-25);
     }
     &:focus {

@@ -1,14 +1,10 @@
-import React, { useCallback, useState } from 'react';
-import {
-  array, bool, func, string
-} from 'prop-types';
+import React, { useDeferredValue, useMemo } from 'react';
+import { array, func, string } from 'prop-types';
 
 import NoResultImg from '../../assets/svg/material-no-result.svg';
+import { ALL_TEXTS, TRAIN_TYPES } from '../../constants';
 import { buildSearchText, scoreItem, tokenizeQuery } from '../../utils';
-import Button from '../UI/Button';
-import { IconPlusSquareFilled } from '../UI/Icon';
 import MaterialListItem from './MaterialListItem';
-import MaterialSearch from './MaterialSearch';
 
 // Tighter, size-independent threshold (and/or keep top-k)
 const filterMaterials = (
@@ -19,8 +15,7 @@ const filterMaterials = (
 ) => {
   const q = (searchText || '').trim();
   const base = materials
-    .map(m => ({ ...m, _search: buildSearchText(m) }))
-    .filter(m => (selectedMaterial === 'ALL' ? true : m.type === selectedMaterial))
+    .filter(m => (selectedMaterial === 'ALL' ? Object.hasOwn(TRAIN_TYPES, m.type) : m.type === selectedMaterial))
     .filter(m => (!materialStatusFilter || m.status === materialStatusFilter));
 
   // Empty query → return all (sorted by title, or your default)
@@ -35,7 +30,7 @@ const filterMaterials = (
 
   // Score
   const scored = base.map(m => {
-    const { hits, titleHits, score } = scoreItem(qTerms, m._search);
+    const { hits, titleHits, score } = scoreItem(qTerms, buildSearchText(m));
     return {
       ...m, fuzzyScore: score, _hits: hits, _titleHits: titleHits
     };
@@ -61,90 +56,48 @@ const filterMaterials = (
   // If nothing is strong, return top-K anyway (so the UI shows *something*).
   return (strong.length ? strong : candidates.slice(0, K))
     .map(({
-      _search, _hits, _titleHits, ...rest
+      _hits, _titleHits, ...rest
     }) => rest);
 };
 
 const MaterialList = ({
   materials,
-  isLoadingMaterials = false,
-  editingMaterialID = '',
-  setEditingMaterialId,
-  onDeleteClick,
-  setStep,
-  setMaterialType
+  materialTypeFilter,
+  materialStatusFilter,
+  searchText,
+  onEditClick,
+  onDeleteClick
 }) => {
-  const [materialTypeFilter, setMaterialTypeFilter] = useState('ALL'); // 'TEXT' | 'URL' | 'DOCUMENT' | 'QA'
-  const [materialStatusFilter, setMaterialStatusFilter] = useState(''); // '' | 'ACTION_REQUIRED'
-  const [searchText, setSearchText] = useState('');
-
-  const filteredMaterials = useCallback(() => (
-    filterMaterials(materials, searchText, materialStatusFilter, materialTypeFilter)
-  ), [materials, searchText, materialStatusFilter, materialTypeFilter]);
-
-  const handleEditClick = (materialId, materialType) => {
-    setEditingMaterialId(materialId);
-    setMaterialType(materialType);
-  };
+  const deferredSearch = useDeferredValue(searchText);
+  const filteredMaterials = useMemo(() => (
+    filterMaterials(materials, deferredSearch, materialStatusFilter, materialTypeFilter)
+  ), [materials, deferredSearch, materialStatusFilter, materialTypeFilter]);
 
   return (
-    <>
-      <Button
-        startIcon={<IconPlusSquareFilled />}
-        onClick={() => setStep('select')}
-        disabled={isLoadingMaterials}
-        fullWidth
-      >
-        Add new knowledge
-      </Button>
-      <MaterialSearch
-        {...{
-          materials,
-          materialTypeFilter,
-          materialStatusFilter,
-          setMaterialTypeFilter,
-          setMaterialStatusFilter,
-          setSearchText
-
-        }}
-      />
-      <div className='jfMaterialList'>
-        {filteredMaterials().length > 0 && (
-          filteredMaterials().map((material) => (
-            <MaterialListItem
-              key={material.uuid}
-              material={material}
-              onEditClick={handleEditClick}
-              onDeleteClick={onDeleteClick}
-              editingMaterialID={editingMaterialID}
-            />
-          ))
-        )}
-        {(!isLoadingMaterials && filteredMaterials().length === 0) && (
-          <div className='jfMaterialList--no-result'>
-            <div className='jfMaterialList--no-result-icon'>
-              <NoResultImg />
-            </div>
-            <div className='jfMaterialList--no-result-content'>
-              <h4 className='jfMaterialList--no-result-content-title'>Oops, No Result Found</h4>
-              <p className='jfMaterialList--no-result-content-desc'>Sorry we could not find any results</p>
-            </div>
+    <div className='jfMaterialList'>
+      {filteredMaterials.map(material => (
+        <MaterialListItem key={material.uuid} material={material} onEditClick={onEditClick} onDeleteClick={onDeleteClick} />
+      ))}
+      {filteredMaterials.length === 0 && (
+        <div className='jfMaterialList--no-result'>
+          <div className='jfMaterialList--no-result-icon'><NoResultImg /></div>
+          <div className='jfMaterialList--no-result-content'>
+            <h3 className='jfMaterialList--no-result-content-title'>{ALL_TEXTS.KNOWLEDGE_NO_RESULTS}</h3>
+            <p className='jfMaterialList--no-result-content-desc'>{ALL_TEXTS.KNOWLEDGE_NO_RESULTS_DESCRIPTION}</p>
           </div>
-        )}
-      </div>
-      {isLoadingMaterials && <div className='knowledge-base-loading-wrapper'><div className='create-page-loading--spinner small' /></div>}
-    </>
+        </div>
+      )}
+    </div>
   );
 };
 
 export default MaterialList;
 
 MaterialList.propTypes = {
-  materials: array,
-  isLoadingMaterials: bool,
-  editingMaterialID: string,
-  setEditingMaterialId: func,
-  setStep: func,
-  onDeleteClick: func,
-  setMaterialType: string
+  materials: array.isRequired,
+  materialTypeFilter: string.isRequired,
+  materialStatusFilter: string.isRequired,
+  searchText: string.isRequired,
+  onEditClick: func.isRequired,
+  onDeleteClick: func
 };

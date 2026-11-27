@@ -1,5 +1,5 @@
 import React, {
-  useCallback, useEffect, useRef, useState
+  useMemo, useRef, useState
 } from 'react';
 import debounce from 'lodash/debounce';
 
@@ -7,7 +7,7 @@ import '../../styles/chat-guidelines.scss';
 
 import { ALL_TEXTS, DELETE_INSTRUCTION_DEBOUNCE_TIMEOUT } from '../../constants';
 import { useEffectIgnoreFirst, useWizard } from '../../hooks';
-import { ACTION_CREATORS } from '../../store';
+import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { generateTempId, scrollToBottom } from '../../utils';
 import DeleteInstructionModal from '../DeleteInstructionModal';
 import Button from '../UI/Button';
@@ -39,21 +39,16 @@ const ChatGuidelines = () => {
 
   const prepareInstructionsForUpdate = (guidelinesArray) => guidelinesArray.map(({ text }) => `${text}`).join('\n');
 
-  useEffect(() => {
-    dispatch(ACTION_CREATORS.setPersona(prepareInstructionsForUpdate(instructions)));
-  }, [instructions]);
-
   useEffectIgnoreFirst(() => {
     const aiPersonaWrapper = document.querySelector('.jfpContent-wrapper--ai-persona');
     scrollToBottom(aiPersonaWrapper);
   }, [instructions]);
 
-  const updateInstructions = guidelinesData => {
+  const debouncedUpdateInstructions = useMemo(() => debounce(async guidelinesData => {
     const data = { prop: 'persona', type: 'agent', value: prepareInstructionsForUpdate(guidelinesData) };
-    dispatch(ACTION_CREATORS.saveAgentProperty(previewAgentId, data, PROVIDER_API_KEY));
-  };
-
-  const debouncedUpdateInstructions = useCallback(debounce(updateInstructions, DELETE_INSTRUCTION_DEBOUNCE_TIMEOUT), []);
+    const result = await waitForRequest(dispatch, ACTION_CREATORS.saveAgentProperty(previewAgentId, data, PROVIDER_API_KEY));
+    if (result?.props) dispatch(ACTION_CREATORS.setPersona(data.value, previewAgentId));
+  }, DELETE_INSTRUCTION_DEBOUNCE_TIMEOUT), [dispatch, previewAgentId, PROVIDER_API_KEY]);
 
   const handleChange = (value, id) => {
     setInstructions(prev => {

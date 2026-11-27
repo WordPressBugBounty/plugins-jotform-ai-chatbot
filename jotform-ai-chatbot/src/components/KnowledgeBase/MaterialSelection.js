@@ -1,54 +1,59 @@
-/* eslint-disable jsx-a11y/click-events-have-key-events */
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 import React from 'react';
-import { func, string } from 'prop-types';
+import { array, func } from 'prop-types';
 
-import { TRAIN_TYPES } from '../../constants';
+import { DYNAMIC_TEXTS, TRAIN_TYPES } from '../../constants';
 import { IconAngleRightCircleFilled } from '../UI/Icon';
 
-const MaterialSelection = ({
-  materialType,
-  setMaterialType = f => f,
-  setStep = f => f
-}) => {
-  const handleClick = key => {
-    setMaterialType(key);
-    setStep('editor');
-  };
+const getSourceCount = (type, materials) => {
+  if (type === 'QA') {
+    const unanswered = materials.filter(material => material.status === 'ACTION_REQUIRED').length;
+    const answered = materials.length - unanswered;
+    return [
+      answered && DYNAMIC_TEXTS.KNOWLEDGE_SOURCE_COUNT.QA(answered),
+      unanswered && DYNAMIC_TEXTS.UNANSWERED_QUESTIONS(unanswered)
+    ].filter(Boolean).join(' · ');
+  }
 
-  return (
-    <ul className='knowledge-container'>
-      {/* knowledge */}
-      {Object.entries(TRAIN_TYPES).map(([key, item]) => (
-        <li
-          key={key}
-          data-is-selected={materialType === key}
-          data-item={`${item.iconClassName}`}
-          onClick={() => handleClick(key)}
-          className='knowledge-item'
-        >
-          {/* for icon */}
-          <span className='knowledge-before' />
-          <span className='knowledge-icon'>{item.icon}</span>
-          {/* text */}
-          <div className='knowledge-content'>
-            <h3 className='knowledge-title'>{item.name.toUpperCase()}</h3>
-            <p className='knowledge-desc'>{item.desc}</p>
-          </div>
-          {/* icon right */}
-          <span className='knowledge-right'>
-            <IconAngleRightCircleFilled />
-          </span>
+  const count = DYNAMIC_TEXTS.KNOWLEDGE_SOURCE_COUNT[type](materials.length);
+  if (type !== 'URL') return count;
+
+  const subpages = materials.reduce((total, material) => total + (material.groupMaterials?.length || 0), 0);
+  return subpages ? [count, DYNAMIC_TEXTS.KNOWLEDGE_SUBPAGES(subpages)].join(', ') : count;
+};
+
+const MaterialSelection = ({ materials, onSelect }) => (
+  <ul className='knowledge-container'>
+    {Object.entries(TRAIN_TYPES).map(([type, source]) => {
+      const entries = materials.filter(material => material.type === type);
+      const hasEntries = entries.length > 0;
+      return (
+        <li key={type}>
+          <button
+            type='button'
+            className='knowledge-item'
+            data-item={source.iconClassName}
+            onClick={() => onSelect(type, hasEntries)}
+          >
+            <span className='knowledge-icon' aria-hidden='true'>{source.icon}</span>
+            <span className='knowledge-content'>
+              <span className='knowledge-title'>{source.name}</span>
+              {hasEntries ? (
+                <span className='knowledge-count'>{getSourceCount(type, entries)}</span>
+              ) : (
+                <span className='knowledge-desc'>{source.desc}</span>
+              )}
+            </span>
+            <IconAngleRightCircleFilled className='knowledge-right' aria-hidden='true' />
+          </button>
         </li>
-      ))}
-    </ul>
-  );
+      );
+    })}
+  </ul>
+);
+
+MaterialSelection.propTypes = {
+  materials: array.isRequired,
+  onSelect: func.isRequired
 };
 
 export default MaterialSelection;
-
-MaterialSelection.propTypes = {
-  materialType: string,
-  setMaterialType: func,
-  setStep: func
-};

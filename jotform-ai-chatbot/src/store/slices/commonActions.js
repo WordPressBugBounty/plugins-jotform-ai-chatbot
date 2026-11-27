@@ -8,3 +8,4 @@ export const DELETE_PLATFORM_AGENT = generatePromiseActionType('DELETE_PLATFORM_
 export const DISCONNECT_PLATFORM_AGENT = 'DISCONNECT_PLATFORM_AGENT';
 export const ADD_MATERIAL = generatePromiseActionType('ADD_MATERIAL');
 export const GET_PLATFORM_SETTINGS = generatePromiseActionType('GET_PLATFORM_SETTINGS');
+export const SET_LANGUAGE = 'SET_LANGUAGE';

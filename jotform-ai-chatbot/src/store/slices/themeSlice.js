@@ -6,11 +6,13 @@ import { GET_PLATFORM_AGENT, USE_PLATFORM_AGENT } from './commonActions';
 
 // Internal action types (only used within this slice)
 const UPDATE_THEME = generatePromiseActionType('UPDATE_THEME');
+const PREVIEW_THEME = 'PREVIEW_THEME';
 const UPDATE_THEME_PROPERTY = generatePromiseActionType('UPDATE_THEME_PROPERTY');
 
 // Initial state for theme and customizations domain
 export const themeInitialState = {
   themeName: null,
+  themePreview: {},
   themeCustomizations: {
     [THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR]: '',
     [THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR]: '',
@@ -25,6 +27,9 @@ export const themeInitialState = {
 // Theme slice reducer
 export const themeReducer = (state = themeInitialState, action = {}) => {
   switch (action.type) {
+    case PREVIEW_THEME:
+      return { ...state, themePreview: { ...state.themePreview, ...action.payload } };
+
     case UPDATE_THEME.REQUEST:
     case UPDATE_THEME.ERROR:
       return state;
@@ -73,6 +78,7 @@ export const themeReducer = (state = themeInitialState, action = {}) => {
       return {
         ...state,
         themeName: agentProperties.activeTheme,
+        themePreview: {},
         themeCustomizations: {
           [THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR]: agentProperties[THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR],
           [THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR]: agentProperties[THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR],
@@ -91,6 +97,8 @@ export const themeReducer = (state = themeInitialState, action = {}) => {
 
 // Theme action creators
 export const themeActionCreators = {
+  previewTheme: properties => ({ type: PREVIEW_THEME, payload: properties }),
+
   updateThemeRequest: () => ({
     type: UPDATE_THEME.REQUEST
   }),

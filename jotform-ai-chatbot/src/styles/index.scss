@@ -259,6 +259,11 @@
 //RESET DEFAULT STYLES END
 
 #agent-preview-root {
+  &[data-layout="extended"] .chat-button-variant-new-3 .__chat-wrapper {
+    animation: none;
+    transform: translateY(0);
+  }
+
   .embedded-agent-container {
     position: absolute;
     margin: 0;
@@ -299,9 +304,6 @@
       }
     }
   }
-  .chatbot-image {
-    filter: drop-shadow(0 2px 8px rgba(37, 45, 91, 0.04)) drop-shadow(0 16px 24px rgba(84, 95, 111, 0.16));
-  }
   .ai-agent-chat-avatar-container {
     @media screen and (max-width: 480px) {
       right: 0;
@@ -321,6 +323,16 @@
         max-height: 560px;
       }
     }
+  }
+}
+
+.jotform-ai-chatbot_page_jotform_ai_chatbot_conversations {
+  @media screen and (max-width: 1420px) {
+    --jaic-conversations-gutter: 20px;
+  }
+
+  @media screen and (max-width: 768px) {
+    --jaic-conversations-gutter: 8px;
   }
 }
 
@@ -409,12 +421,8 @@
       box-shadow: unset;
       border: unset;
       background: unset;
-      @media screen and (max-width: 1420px) {
-        padding-right: 20px;
-      }
-      @media screen and (max-width: 768px) {
-        padding-right: 8px;
-      }
+      padding-inline-end: var(--jaic-conversations-gutter, 0px);
+
       &--conversations {
         height: 100%;
         display: flex;
@@ -508,7 +516,6 @@
               width: 40px;
               height: 40px;
               border-radius: 9998px;
-              overflow: hidden;
               flex-shrink: 0;
               img {
                 width: 100%;
@@ -682,6 +689,10 @@
                   align-items: flex-end;
                   .jfpContent-wrapper--conversations-chats-message {
                     padding-bottom: 32px;
+
+                    &:has(.jaic-gmail-reply) {
+                      max-width: min(100%, 580px);
+                    }
                   }
                 }
               }
@@ -725,7 +736,7 @@
             letter-spacing: -0.084px;
             word-break: break-word;
             width: fit-content;
-            &:has(.jaic-commerce) {
+            &:has(.jaic-commerce, .jaic-gmail-draft[open]) {
               width: 100%;
               max-width: 580px;
             }
@@ -2726,9 +2737,6 @@
       height: auto;
       margin-inline-start: 0;
       max-width: 412px;
-      .chatbot-image {
-        display: none;
-      }
     }
     @media screen and (max-width: 480px) {
       max-width: unset;

@@ -73,6 +73,7 @@ const VisibilityStep = ({ unpublishAgent }) => {
             colorStyle='default'
             size='small'
             theme='light'
+            ariaLabel={ALL_TEXTS.VISIBLE_ON}
             value={visibleDevice}
             onChange={value => handleVisibleDeviceChange(value)}
           >

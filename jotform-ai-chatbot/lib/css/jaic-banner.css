@@ -1,7 +1,15 @@
-.toplevel_page_jotform_ai_chatbot {
-  .jaic-website-widgets-banner.notice {
-    max-width: 1240px;
-  }
+#wpbody-content:has(> #jfpChatbot-app) > .wrap:has(> .jaic-website-widgets-banner) {
+  margin-inline: 0;
+}
+
+:is(
+  .toplevel_page_jotform_ai_chatbot,
+  .jotform-ai-chatbot_page_jotform_ai_chatbot_conversations,
+  .jotform-ai-chatbot_page_jotform_ai_chatbot_settings
+) .jaic-website-widgets-banner.notice {
+  width: auto;
+  max-width: calc(1238px - var(--jaic-conversations-gutter, 0px));
+  margin-inline: 0 var(--jaic-conversations-gutter, 0px);
 }
 
 .jaic-website-widgets-banner.notice {
@@ -45,6 +53,7 @@
 }
 .jaic-website-widgets-banner .jaic-website-widgets-banner--image-container {
   flex-shrink: 0;
+  max-width: 100%;
 }
 .jaic-website-widgets-banner .jaic-website-widgets-banner--image {
   width: 100%;

@@ -5,7 +5,7 @@ Tags: AI, chatbot, chatGPT, helpdesk, live chat
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.8.9
+Stable tag: 3.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -179,6 +179,14 @@ See [the Jotform AI Chatbot WordPress Plugin support page](https://wordpress.org
 5. How It Works
 
 == Changelog ==
+= 3.9.0 (2026-11-27) =
+* Added - Show Gmail drafts and sent replies, along with Instagram stories and post comments, in Conversations
+* Fixed - Reflect agent name, role, avatar, and theme changes in the open chatbot preview
+* Fixed - Refresh the preview chat when language, tone, chattiness, or chat guidelines change
+* Fixed - Update greeting and pulsing in the preview and keep the Extended launcher in position
+* Updated - Improve Knowledge Base navigation, filters, and material cards
+* Fixed - Align the Website Widgets banner with the plugin content on desktop and mobile
+
 = 3.8.9 (2026-11-26) =
 * Fixed - Show avatar and greeting changes immediately in the chatbot preview
 * Updated - Refresh the chatbot editor's dependencies

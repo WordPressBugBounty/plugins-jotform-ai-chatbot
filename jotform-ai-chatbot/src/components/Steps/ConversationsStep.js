@@ -8,6 +8,7 @@ import { useInfiniteScroll, useWizard } from '../../hooks';
 import { ACTION_CREATORS } from '../../store';
 import { awaitFor, toCamelCase } from '../../utils';
 import { ChatHistory, Conversations } from '../Conversations';
+import { getConversationDetails } from '../Conversations/conversationDetails';
 import { IconExclamationCircleFilled } from '../UI/Icon';
 
 const ConversationsStep = () => {
@@ -87,16 +88,8 @@ const ConversationsStep = () => {
     setCurrentConversationId(id);
   };
 
-  function getConversationFullName(conItems, currentConId) {
-    const item = conItems.find(i => i.id === currentConId);
-    return (
-      item?.answers?.chat_filler?.answer?.fullName
-      || item?.answers?.chat_filler?.answer?.name
-      || ALL_TEXTS.ANONYMOUS
-    );
-  }
-
-  const currentChatName = getConversationFullName(conversationItems, currentConversationId);
+  const currentConversation = conversationItems.find(item => item.id === currentConversationId);
+  const { name: currentChatName } = getConversationDetails(currentConversation);
 
   const handleSeeConversationClick = async e => {
     e.preventDefault();
@@ -156,7 +149,7 @@ const ConversationsStep = () => {
               </>
             )}
         </div>
-        <ChatHistory chat={chatItems[currentConversationId]} />
+        <ChatHistory chat={chatItems[currentConversationId]} conversation={currentConversation} />
       </div>
     </div>
 

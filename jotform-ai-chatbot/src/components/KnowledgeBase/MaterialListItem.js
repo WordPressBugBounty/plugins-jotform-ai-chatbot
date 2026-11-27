@@ -5,12 +5,16 @@ import { func, object, string } from 'prop-types';
 
 import '../../styles/material-list.scss';
 
-import { ALL_TEXTS, MATERIAL_STATUS, TRAIN_TYPES } from '../../constants';
+import {
+  ALL_TEXTS, DYNAMIC_TEXTS, MATERIAL_STATUS, TRAIN_TYPES
+} from '../../constants';
 import {
   convertServerDateToUserTimezone, safeJSONParse
 } from '../../utils';
 import Button from '../UI/Button';
-import { IconAnnotationInfoFilled, IconArrowsFromCenter, IconExclamationCircleFilled } from '../UI/Icon';
+import {
+  IconAnnotationInfoFilled, IconArrowsFromCenter, IconExclamationCircleFilled, IconPencilLineFilled
+} from '../UI/Icon';
 import LineLoader from './LineLoader';
 import MaterialDeleteModal from './MaterialDeleteModal';
 import MaterialItemContextMenu from './MaterialItemContextMenu';
@@ -92,6 +96,7 @@ const MaterialListItem = ({
 
   const materialStatus = MATERIAL_STATUS[type]?.[status];
   const showSummary = type !== 'QA' && status === 'PROCESSED';
+  const characterCount = Number(material.dataCount ?? material.meta?.dataCount);
   const materialURL = getMaterialURL(material);
   const materialTitle = getTitle({ ...material, name });
   const materialContent = getMaterialContent(material);
@@ -160,13 +165,23 @@ const MaterialListItem = ({
             </span>
             )}
           </div>
-          {showSummary && (
-            <Button
-              size='small'
-              colorStyle='secondary'
-              startIcon={<IconArrowsFromCenter />}
-              onClick={openMaterialSummary}
-            />
+          {(characterCount > 0 || showSummary) && (
+            <div className='jfMaterialList--item-content-actions'>
+              {characterCount > 0 && (
+                <span className='jfMaterialList--item-content-actions-count'>
+                  {DYNAMIC_TEXTS.MATERIAL_CHARACTER_COUNT(characterCount)}
+                </span>
+              )}
+              {showSummary && (
+                <Button
+                  size='small'
+                  colorStyle='secondary'
+                  startIcon={<IconArrowsFromCenter />}
+                  aria-label={ALL_TEXTS.VIEW_DETAILS}
+                  onClick={openMaterialSummary}
+                />
+              )}
+            </div>
           )}
         </div>
         {(status === 'ACTION_REQUIRED' || materialContent) && (
@@ -188,13 +203,16 @@ const MaterialListItem = ({
             {materialStatus ? `${materialStatus} on ` : ''}
             {convertedDate}
           </div>
-          <div>
+          <div className='jfMaterialList--item-footer-actions'>
+            <Button
+              size='small'
+              colorStyle='success'
+              startIcon={<IconPencilLineFilled />}
+              onClick={handleEditMaterialClick}
+            >
+              {ALL_TEXTS.EDIT}
+            </Button>
             <MaterialItemContextMenu
-              {...{
-                type,
-                showSummary
-              }}
-              onEditClick={handleEditMaterialClick}
               onDeleteClick={openMaterialDeleteConfirmation}
               onSummaryClick={openMaterialSummary}
             />

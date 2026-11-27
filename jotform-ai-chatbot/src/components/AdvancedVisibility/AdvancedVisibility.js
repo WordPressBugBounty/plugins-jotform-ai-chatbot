@@ -120,6 +120,7 @@ const AdvancedVisibility = () => {
             <div className='visibility-domain'>
               {/* type dropdown */}
               <Dropdown
+                ariaLabel='Visibility rule type'
                 value={selectionType}
                 onChange={value => {
                   setSelectionType(value);
@@ -139,6 +140,7 @@ const AdvancedVisibility = () => {
                   colorStyle='default'
                   size='small'
                   theme='light'
+                  ariaLabel='URL match type'
                   value={urlMatchType}
                   onChange={value => setUrlMatchType(value)}
                 >
@@ -161,6 +163,7 @@ const AdvancedVisibility = () => {
                 colorStyle='default'
                 size='small'
                 theme='light'
+                ariaLabel='Select Page'
                 value={inputValue}
                 onChange={value => setInputValue(value)}
                 style={{ flex: 1 }}

@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { ALL_TEXTS } from '../constants';
+
 export const useNormalizedConversations = (conversations, chats) => useMemo(() => {
   if (!Array.isArray(conversations) || !chats || typeof chats !== 'object') {
     return [];
@@ -17,9 +19,11 @@ export const useNormalizedConversations = (conversations, chats) => useMemo(() =
       .reverse()
       .find(message => message.type === 'USER');
 
-    return {
-      ...convo,
-      lastMessage: lastUserMessage?.content || null
-    };
+    let lastMessage = typeof lastUserMessage?.content === 'string' ? lastUserMessage.content : null;
+    if (!lastMessage && convo.answers?.chat_props?.answer?.platform === 'instagram') {
+      if (lastUserMessage?.props?.storyUrl) lastMessage = ALL_TEXTS.INSTAGRAM_STORY;
+      else if (lastUserMessage?.props?.postUrl) lastMessage = ALL_TEXTS.INSTAGRAM_POST;
+    }
+    return { ...convo, lastMessage };
   });
 }, [conversations, chats]);

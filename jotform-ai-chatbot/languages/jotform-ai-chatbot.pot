@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Jotform - AI Chatbot 3.8.8\n"
+"Project-Id-Version: Jotform - AI Chatbot 3.9.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wordpress-ai-chatbot-plugin\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-20T12:05:29+01:00\n"
+"POT-Creation-Date: 2026-11-27T12:05:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: jotform-ai-chatbot\n"
@@ -64,7 +64,7 @@ msgstr ""
 #: jotform-ai-chatbot.php:147
 #: jotform-ai-chatbot.php:222
 #: lib/app/app.js:1
-#: src/constants/texts.js:136
+#: src/constants/texts.js:164
 msgid "Conversations"
 msgstr ""
 
@@ -72,7 +72,7 @@ msgstr ""
 #: jotform-ai-chatbot.php:156
 #: jotform-ai-chatbot.php:230
 #: lib/app/app.js:1
-#: src/constants/texts.js:181
+#: src/constants/texts.js:211
 msgid "Settings"
 msgstr ""
 
@@ -206,6 +206,55 @@ msgstr ""
 
 #: src/constants/dynamicTexts.js:7
 #, js-format
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:8
+#, js-format
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:9
+#, js-format
+msgid "%d link"
+msgid_plural "%d links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:10
+#, js-format
+msgid "%d answer"
+msgid_plural "%d answers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:12
+#, js-format
+msgid "%d subpage"
+msgid_plural "%d subpages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:13
+#, js-format
+msgid "%d unanswered question"
+msgid_plural "%d unanswered questions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:14
+#, js-format
+msgid "%d character"
+msgid_plural "%d characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/constants/dynamicTexts.js:16
+#, js-format
 msgid "Showing <shown>%1$s</shown> of <total>%2$s</total> conversation"
 msgid_plural "Showing <shown>%1$s</shown> of <total>%2$s</total> conversations"
 msgstr[0] ""
@@ -254,7 +303,7 @@ msgstr ""
 #: lib/app/app.js:1
 #: src/constants/texts.js:14
 #: lib/app/app.js:1
-#: src/constants/texts.js:111
+#: src/constants/texts.js:126
 msgid "Show a message to greet users"
 msgstr ""
 
@@ -635,790 +684,940 @@ msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:110
-msgid "Greeting Message"
+msgid "Train your Agent for context-aware responses to ensure accurate replies"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:111
+msgid "Knowledge"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:112
-msgid "Chat Guidelines"
+msgid "Add text-based information to train your Agent"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:113
-msgid "Set clear rules for how your agent should respond in chat channels"
+msgid "File"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:114
-msgid "Add New"
+msgid "Upload files to train your Agent"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:115
-msgid "Visible on"
+msgid "Link"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:116
-msgid "Choose where the chatbot should appear"
+msgid "Add website URLs to train your Agent with dynamic information"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:117
-msgid "Open by default"
+msgid "Questions & Answer"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:118
-msgid "Choose when chatbot will appear"
+msgid "Provide a question-and-answer pairing your agent can use in conversations"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:119
-msgid "Advanced Visibility"
+msgid "Q&A - Unanswered"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:120
-msgid "Choose where chatbot will be shown or hidden"
+msgid "Add new knowledge"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:121
-msgid "Show on"
+msgid "Filter by source"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:122
-msgid "Hide on"
+msgid "See All"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:123
-msgid "Do not open automatically"
+msgid "No results found"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:124
-msgid "Always open"
+msgid "Try a different search or source filter."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:125
-msgid "Open after 5 seconds"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:126
-msgid "Open after 10 seconds"
+msgid "Greeting Message"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:127
-msgid "Do you want to delete this instruction?"
+msgid "Chat Guidelines"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:128
-msgid "This instruction will be removed permanently."
+msgid "Set clear rules for how your agent should respond in chat channels"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:129
-msgid "No, keep"
+msgid "Add New"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:130
-msgid "Yes, delete"
+msgid "Visible on"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:131
-msgid "Add"
+msgid "Choose where the chatbot should appear"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:132
-msgid "Enter URL"
+msgid "Open by default"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:133
-msgid "URL"
+msgid "Choose when chatbot will appear"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:134
-msgid "Remove AI Chatbot from My Website"
+msgid "Advanced Visibility"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:135
-msgid "Anonymous"
+msgid "Choose where chatbot will be shown or hidden"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:136
+msgid "Show on"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:137
-msgid "See conversation on Jotform"
+msgid "Hide on"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:138
-msgid "Order Summary"
+msgid "Do not open automatically"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:139
-msgid "Here are the details of your order."
+msgid "Always open"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:140
-msgid "Items"
+msgid "Open after 5 seconds"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:141
-msgid "Total"
+msgid "Open after 10 seconds"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:142
-msgid "Currency"
+msgid "Do you want to delete this instruction?"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:143
-msgid "Payment"
+msgid "This instruction will be removed permanently."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:144
-msgid "Shipping"
+msgid "No, keep"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:145
-msgid "Shipping Address"
+msgid "Yes, delete"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:146
-msgid "Products"
+msgid "Add"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:147
-msgid "Your Note"
+msgid "Enter URL"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:148
+msgid "URL"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:149
-msgid "Pending"
+msgid "Remove AI Chatbot from My Website"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:150
-msgid "Processing"
+msgid "Anonymous"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:151
-msgid "On Hold"
+msgid "created a draft"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:152
-msgid "Completed"
+msgid "is creating a draft"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:153
-msgid "Cancelled"
+msgid "couldn’t create a draft"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:154
-msgid "Refunded"
+msgid "skipped creating a draft"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:155
-msgid "Failed"
+msgid "Sent without edits"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:156
+msgid "Replied to this email"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:157
-msgid "Sale"
+msgid "This email hasn’t been sent yet"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:158
-msgid "View Details"
+msgid "Email sent"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:159
-msgid "Out of Stock"
+msgid "Open Draft"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:160
-msgid "Select Option"
+msgid "Instagram post"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:161
-msgid "Add to Cart"
+msgid "Instagram story"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:162
-msgid "Go to Jotform"
+msgid "Media unavailable"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:163
-msgid "Preview"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:164
-msgid "Publish"
+msgid "View on Instagram"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:165
-msgid "Published"
+msgid "See conversation on Jotform"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:166
-msgid "Auto-trained knowledge"
+msgid "Order Summary"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:167
+msgid "Here are the details of your order."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:168
-msgid "Your AI chatbot is automatically trained with your website's content, such as pages, posts, and more, to provide a smarter, more relevant experience for your users."
+msgid "Items"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:169
-msgid "Conversations will be listed here"
+msgid "Total"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:170
-msgid "You don't have any conversations"
+msgid "Currency"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:171
-msgid "Continue"
+msgid "Payment"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:172
-msgid "Your AI chatbot will be live on all pages once published."
+msgid "Shipping"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:173
-msgid "Your AI chatbot is currently live on all pages."
+msgid "Shipping Address"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:174
-msgid "Layout"
+msgid "Products"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:175
-msgid "Extended"
+msgid "Your Note"
 msgstr ""
 
 #: lib/app/app.js:1
-#: src/constants/texts.js:176
-msgid "Choose how the chatbot appears on your website"
+#: src/constants/texts.js:177
+msgid "Pending"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:178
-msgid "What’s new 🔥"
+msgid "Processing"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:179
-msgid "Get the latest changes and updates"
+msgid "On Hold"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:180
-msgid "Try it now"
+msgid "Completed"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:181
+msgid "Cancelled"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:182
-msgid "General"
+msgid "Refunded"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:183
-msgid "Agent Skills"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:184
-msgid "WooCommerce"
+msgid "Failed"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:185
-msgid "WOOCOMMERCE STORE SETTINGS"
+msgid "Sale"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:186
-msgid "Consumer Key"
+msgid "View Details"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:187
-msgid "Your WooCommerce API key used to connect the store."
+msgid "Edit"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:188
-msgid "Consumer Secret"
+msgid "More actions"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:189
-msgid "Your WooCommerce API secret for secure access."
+msgid "Out of Stock"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:190
-msgid "Find Products"
+msgid "Select Option"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:191
-msgid "Helps customers search or filter products by attributes such as price, size, or color."
+msgid "Add to Cart"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:192
-msgid "Recommend Products"
+msgid "Go to Jotform"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:193
-msgid "Suggests best sellers, trending items, or personalized recommendations to guide customer choices."
+msgid "Preview"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:194
-msgid "Add Products to Cart"
+msgid "Publish"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:195
-msgid " Adds items to the shopping cart based on customer requests."
+msgid "Published"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:196
-msgid "Show Order Status"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:197
-msgid "Provides real-time updates so customers can track their orders with ease. "
+msgid "Auto-trained knowledge"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:198
-msgid "Manage Refunds"
+msgid "Your AI chatbot is automatically trained with your website's content, such as pages, posts, and more, to provide a smarter, more relevant experience for your users."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:199
-msgid "Handle customer refund requests, approve or decline them, and share status updates."
+msgid "Conversations will be listed here"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:200
-msgid "Connect Store"
+msgid "You don't have any conversations"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:201
-msgid "Please enter your key here"
+msgid "Continue"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:202
-msgid "Please enter your secret here"
+msgid "Your AI chatbot will be live on all pages once published."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:203
-msgid "CHATBOT ABILITIES"
+msgid "Your AI chatbot is currently live on all pages."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:204
-msgid "Coming Soon"
+msgid "Layout"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:205
-msgid "Disconnect Store"
+msgid "Extended"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:206
-msgid "Upgrade Plan"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:207
-msgid "Publishing..."
+msgid "Choose how the chatbot appears on your website"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:208
-msgid "Cancel"
+msgid "What’s new 🔥"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:209
-msgid "Connected Chatbot"
+msgid "Get the latest changes and updates"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:210
-msgid "Connected Jotform Account"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:211
-msgid "Logout"
+msgid "Try it now"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:212
-msgid "Logging out..."
+msgid "General"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:213
-msgid "Log Out from Your Account?"
+msgid "Agent Skills"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:214
-msgid "Click Logout to sign out of your account. Your settings and preferences will remain saved, and you can log back in anytime without losing your setup."
+msgid "WooCommerce"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:215
-msgid "All your data and saved progress will remain secure."
+msgid "WOOCOMMERCE STORE SETTINGS"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:216
-msgid "Connected Store"
+msgid "Consumer Key"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:217
+msgid "Your WooCommerce API key used to connect the store."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:218
-msgid "Unable to connect to the server. Please check your internet connection and try again. If you’re using an enterprise account, contact your system administrator for assistance."
+msgid "Consumer Secret"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:219
-msgid "You don’t have permission to use this plugin. Please contact your system administrator to enable access."
+msgid "Your WooCommerce API secret for secure access."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:220
+msgid "Find Products"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:221
-msgid "To use this feature, please make sure the [1[WooCommerce plugin is installed and active]] on your site."
+msgid "Helps customers search or filter products by attributes such as price, size, or color."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:222
-msgid "You can create your Consumer Secret and Key in [1[WooCommerce > Settings > Advanced > REST API.]]"
+msgid "Recommend Products"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:223
-msgid "Your site is using [1[Plain permalinks]], which prevents the integration from working. Please update your permalink settings [2[here.]]"
+msgid "Suggests best sellers, trending items, or personalized recommendations to guide customer choices."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:224
-msgid "Please [1[create an agent]] first to connect your store."
+msgid "Add Products to Cart"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:225
-msgid "Connection issue"
+msgid " Adds items to the shopping cart based on customer requests."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:226
-msgid "Can’t connect to the server. Please check your internet connection or try again."
+msgid "Show Order Status"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:227
-msgid "Unauthorized Access"
+msgid "Provides real-time updates so customers can track their orders with ease. "
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:228
-msgid "You’re close to your [1[{limit}]] [2[limit]]. Upgrade to keep your agent active."
+msgid "Manage Refunds"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:229
-msgid "You’ve reached your [1[{limit}]] [2[limit]]. Upgrade to keep your agent active."
+msgid "Handle customer refund requests, approve or decline them, and share status updates."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:230
-msgid "Upgrade Now"
+msgid "Connect Store"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:231
-msgid "WooCommerce features can’t be used on a [1[local server.]]"
+msgid "Please enter your key here"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:232
-msgid "Show more"
+msgid "Please enter your secret here"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:233
-msgid "Loading..."
+msgid "CHATBOT ABILITIES"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:234
-msgid "Go to support page"
+msgid "Coming Soon"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:235
-msgid "Get Support"
+msgid "Disconnect Store"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:236
-msgid "Change Image"
+msgid "Upgrade Plan"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:237
-msgid "Save"
+msgid "Publishing..."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:238
-msgid "Custom Avatar"
+msgid "Cancel"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:239
-msgid "Edit Avatar"
+msgid "Connected Chatbot"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:240
-msgid "Change Avatar"
+msgid "Connected Jotform Account"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:241
-msgid "Image Size"
+msgid "Logout"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:242
-msgid "Enter a brief, clear question that you'd like the chatbot to answer."
+msgid "Logging out..."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:243
-msgid "Provide a detailed and informative answer that will help the chatbot respond accurately to the question."
+msgid "Log Out from Your Account?"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:244
-msgid "Answer"
+msgid "Click Logout to sign out of your account. Your settings and preferences will remain saved, and you can log back in anytime without losing your setup."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:245
-msgid "Train the AI based on your questions & answers"
+msgid "All your data and saved progress will remain secure."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:246
-msgid "Question"
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:247
-msgid "Information for Your Chatbot"
+msgid "Connected Store"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:248
-msgid "Enter accurate info your AI can use as answers"
+msgid "Unable to connect to the server. Please check your internet connection and try again. If you’re using an enterprise account, contact your system administrator for assistance."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:249
-msgid "Company overview, product features, customer FAQs, service guidelines..."
-msgstr ""
-
-#: lib/app/app.js:1
-#: src/constants/texts.js:250
-msgid "Please upload a PDF or DOCX file"
+msgid "You don’t have permission to use this plugin. Please contact your system administrator to enable access."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:251
-msgid "Upload a Document"
+msgid "To use this feature, please make sure the [1[WooCommerce plugin is installed and active]] on your site."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:252
-msgid "Drag and drop your files here or"
+msgid "You can create your Consumer Secret and Key in [1[WooCommerce > Settings > Advanced > REST API.]]"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:253
-msgid "Train your chatbot with uploaded content"
+msgid "Your site is using [1[Plain permalinks]], which prevents the integration from working. Please update your permalink settings [2[here.]]"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:254
-msgid "Enter a URL"
+msgid "Please [1[create an agent]] first to connect your store."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:255
-msgid "Provide a URL for your chatbot to analyze"
+msgid "Connection issue"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:256
-msgid "Crawl"
+msgid "Can’t connect to the server. Please check your internet connection or try again."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:257
-msgid "Material Confirmation Modal"
+msgid "Unauthorized Access"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:258
-msgid "Do you want to delete this material?"
+msgid "You’re close to your [1[{limit}]] [2[limit]]. Upgrade to keep your agent active."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:259
-msgid "Once removed, the AI Agent will no longer have access to it."
+msgid "You’ve reached your [1[{limit}]] [2[limit]]. Upgrade to keep your agent active."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:260
-msgid "An error occured."
+msgid "Upgrade Now"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:261
-msgid "Answer needed."
+msgid "WooCommerce features can’t be used on a [1[local server.]]"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:262
-msgid "Search"
+msgid "Show more"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:263
+msgid "Loading..."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:264
+msgid "Go to support page"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:265
-msgid "Store URL, consumer key and consumer secret are all required."
+msgid "Get Support"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:266
-msgid "Consumer key must start with \"ck_\" and consumer secret must start with \"cs_\"."
+msgid "Change Image"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:267
-msgid "Could not connect to the store. Please verify the store URL is correct and the store is online."
+msgid "Save"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:268
-msgid "The store appears to be blocking external API requests. The store owner should whitelist server-to-server requests in their firewall or security plugin (e.g. Wordfence)."
+msgid "Custom Avatar"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:269
-msgid "The store URL is redirecting to another address. Please use the final destination URL (e.g. ensure HTTP/HTTPS and www/non-www match the store's canonical URL)."
+msgid "Edit Avatar"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:270
-msgid "The store's server is experiencing issues. This is usually temporary — please try again in a few minutes."
+msgid "Change Avatar"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:271
-msgid "The store's server is experiencing issues behind Cloudflare. This is usually temporary — please try again in a few minutes."
+msgid "Image Size"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:272
-msgid "The consumer key or secret was rejected by the store. Please double-check your WooCommerce API credentials."
+msgid "Enter a brief, clear question that you'd like the chatbot to answer."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:273
-msgid "Access to the store API was forbidden. This may be caused by an IP block, a security plugin or insufficient API key permissions."
+msgid "Provide a detailed and informative answer that will help the chatbot respond accurately to the question."
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:274
-msgid "This store's Cloudflare bot protection is blocking API access. The store owner needs to whitelist server-to-server requests or disable Bot Fight Mode for the WooCommerce API path (/wp-json/wc/)."
+msgid "Answer"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:275
-msgid "The WooCommerce REST API endpoint was not found. Please ensure WooCommerce is installed and active, and that WordPress permalinks are not set to \"Plain\" (Settings → Permalinks)."
+msgid "Train the AI based on your questions & answers"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:276
-msgid "The store is rate-limiting requests. Please wait a moment and try again."
+msgid "Question"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:277
-msgid "An unexpected error occurred while trying to reach the store. Please try again."
+msgid "Information for Your Chatbot"
 msgstr ""
 
 #: lib/app/app.js:1
 #: src/constants/texts.js:278
+msgid "Enter accurate info your AI can use as answers"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:279
+msgid "Company overview, product features, customer FAQs, service guidelines..."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:280
+msgid "Please upload a PDF or DOCX file"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:281
+msgid "Upload a Document"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:282
+msgid "Drag and drop your files here or"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:283
+msgid "Train your chatbot with uploaded content"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:284
+msgid "Enter a URL"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:285
+msgid "Provide a URL for your chatbot to analyze"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:286
+msgid "Crawl"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:287
+msgid "Material Confirmation Modal"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:288
+msgid "Do you want to delete this material?"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:289
+msgid "Once removed, the AI Agent will no longer have access to it."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:290
+msgid "An error occured."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:291
+msgid "Answer needed."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:292
+msgid "Search"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:295
+msgid "Store URL, consumer key and consumer secret are all required."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:296
+msgid "Consumer key must start with \"ck_\" and consumer secret must start with \"cs_\"."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:297
+msgid "Could not connect to the store. Please verify the store URL is correct and the store is online."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:298
+msgid "The store appears to be blocking external API requests. The store owner should whitelist server-to-server requests in their firewall or security plugin (e.g. Wordfence)."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:299
+msgid "The store URL is redirecting to another address. Please use the final destination URL (e.g. ensure HTTP/HTTPS and www/non-www match the store's canonical URL)."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:300
+msgid "The store's server is experiencing issues. This is usually temporary — please try again in a few minutes."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:301
+msgid "The store's server is experiencing issues behind Cloudflare. This is usually temporary — please try again in a few minutes."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:302
+msgid "The consumer key or secret was rejected by the store. Please double-check your WooCommerce API credentials."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:303
+msgid "Access to the store API was forbidden. This may be caused by an IP block, a security plugin or insufficient API key permissions."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:304
+msgid "This store's Cloudflare bot protection is blocking API access. The store owner needs to whitelist server-to-server requests or disable Bot Fight Mode for the WooCommerce API path (/wp-json/wc/)."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:305
+msgid "The WooCommerce REST API endpoint was not found. Please ensure WooCommerce is installed and active, and that WordPress permalinks are not set to \"Plain\" (Settings → Permalinks)."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:306
+msgid "The store is rate-limiting requests. Please wait a moment and try again."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:307
+msgid "An unexpected error occurred while trying to reach the store. Please try again."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:308
 msgid "Received an unexpected response from the store. Please verify the store URL and try again."
 msgstr ""

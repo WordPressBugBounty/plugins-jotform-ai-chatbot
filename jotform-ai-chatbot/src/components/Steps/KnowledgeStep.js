@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 
 import { saveInstallment } from '../../api';
-import { ALL_TEXTS } from '../../constants';
 import { useWizard } from '../../hooks';
 import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { toCamelCase } from '../../utils';
@@ -48,7 +47,6 @@ const KnowledgeStep = () => {
   return (
     <>
       <div className='jfpContent-wrapper--knowledge' data-js='knowledge-scroll-container'>
-        <h2 className='sr-only'>{ALL_TEXTS.KNOWLEDGE_BASE}</h2>
         <KnowledgeBase
           materials={materials}
           isLoadingMaterials={materialsLoading}

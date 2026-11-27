@@ -1,9 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 
 import introVideo from '../assets/videos/intro.mp4';
-import { ALL_TEXTS, STEPS, VERBAL_TOGGLE } from '../constants';
+import {
+  ALL_TEXTS, STEPS
+} from '../constants';
 import { useWizard } from '../hooks';
 import { initAgent } from '../utils';
+import {
+  disposePreviewSession, getPreviewDesign, getPreviewTheme, listenForPreviewReady, updatePreviewSession
+} from '../utils/previewEmbed';
 
 const Preview = () => {
   const { state } = useWizard();
@@ -12,67 +17,73 @@ const Preview = () => {
   const {
     step,
     previewAgentId,
+    agentName,
+    agentNameDraft,
+    agentRole,
+    agentRoleDraft,
+    agentLanguage,
+    agentToneOfVoice,
+    agentChattiness,
+    persona,
     customizations,
     selectedAvatar,
     themeCustomizations,
-    agentName,
-    agentRole,
-    agentChattiness,
-    agentLanguage,
-    agentToneOfVoice,
-    persona,
-    materials,
-    refreshPreviewForAvatar
+    themePreview,
+    themeName
   } = state;
   const showPreview = ![STEPS.INITIAL, STEPS.USECASE_SELECTION].includes(step);
-  const avatarIcon = selectedAvatar.avatarIconLink;
+  const { avatarLink, avatarIconLink } = selectedAvatar;
+  const {
+    greeting, greetingMessage, pulse, position, autoOpenChatIn, layout
+  } = customizations;
+
+  useEffect(() => () => disposePreviewSession(preview.current), []);
+  useEffect(() => listenForPreviewReady(() => preview.current), []);
 
   useEffect(() => {
-    if (!showPreview) {
+    if (!showPreview || !previewAgentId) {
+      disposePreviewSession(preview.current);
       preview.current = null;
       return undefined;
     }
 
-    const { greeting, greetingMessage, ...layout } = customizations;
-    // These settings still depend on a fresh iframe or on the saved agent.
-    const reloadInputs = [
-      previewAgentId, refreshPreviewForAvatar, agentName, agentRole, agentLanguage,
-      agentToneOfVoice, agentChattiness, persona, themeCustomizations, materials, JSON.stringify(layout)
-    ];
-    const previous = preview.current;
-    const avatarChanged = previous?.avatarIcon !== avatarIcon;
-    const greetingChanged = previous?.greeting !== greeting || previous?.greetingMessage !== greetingMessage;
-    const showGreeting = greeting === VERBAL_TOGGLE.YES;
-    const canUpdateGreeting = !showGreeting || Boolean(greetingMessage);
-    const snapshot = {
-      reloadInputs, avatarIcon, greeting, greetingMessage
-    };
-    const updateGreeting = embed => {
-      const text = showGreeting ? greetingMessage : '';
-      embed.updateChatbotCustomizations({ greetingMessage: text, customizations: { greeting, greetingMessage } });
-      embed.setTooltip?.(text, { timeout: 10000, withPulse: customizations.pulse === VERBAL_TOGGLE.YES });
+    const theme = { ...themeCustomizations, ...themePreview };
+    const { background, inputTextColor } = getPreviewDesign(theme);
+    const settings = {
+      agentId: previewAgentId,
+      layout,
+      chatAvatar: { avatarLink, avatarIconLink },
+      chatIdentity: {
+        name: agentNameDraft?.trim() || agentName,
+        role: agentRoleDraft ?? agentRole
+      },
+      chatBehavior: {
+        language: agentLanguage, tone: agentToneOfVoice, chattiness: agentChattiness, persona
+      },
+      customizations: {
+        greeting, greetingMessage, pulse, position, autoOpenChatIn
+      },
+      design: { background, inputTextColor },
+      chatTheme: getPreviewTheme({ ...theme, activeTheme: theme.activeTheme ?? themeName })
     };
 
-    if (previous?.embed && previous.reloadInputs.every((input, index) => input === reloadInputs[index])
-      && (!avatarChanged || (avatarIcon && previous.embed.setAgentAvatarURL))
-      && (!greetingChanged || (canUpdateGreeting && previous.embed.updateChatbotCustomizations))) {
-      if (avatarChanged) previous.embed.setAgentAvatarURL(avatarIcon);
-      if (greetingChanged) updateGreeting(previous.embed);
-      preview.current = { ...snapshot, embed: previous.embed };
+    const updatedPreview = updatePreviewSession(preview.current, settings);
+    if (updatedPreview) {
+      preview.current = updatedPreview;
       return undefined;
     }
 
+    disposePreviewSession(preview.current);
+    preview.current = null;
     const controller = new AbortController();
     const refreshAgent = async () => {
       const embed = await initAgent({
         agentId: previewAgentId,
         customizations,
-        customAvatarUrl: avatarIcon,
-        ...themeCustomizations
+        customAvatarUrl: avatarIconLink,
+        ...theme
       }, controller.signal);
-      if (controller.signal.aborted) return;
-      if (previous && greetingChanged && canUpdateGreeting && embed?.updateChatbotCustomizations) updateGreeting(embed);
-      preview.current = { ...snapshot, embed };
+      if (!controller.signal.aborted) preview.current = { embed, settings };
     };
 
     refreshAgent();
@@ -80,17 +91,20 @@ const Preview = () => {
   }, [
     showPreview,
     previewAgentId,
-    avatarIcon,
-    refreshPreviewForAvatar,
     agentName,
+    agentNameDraft,
     agentRole,
+    agentRoleDraft,
     agentLanguage,
     agentToneOfVoice,
-    customizations,
     agentChattiness,
     persona,
+    avatarLink,
+    avatarIconLink,
+    customizations,
     themeCustomizations,
-    materials
+    themePreview,
+    themeName
   ]);
 
   return (
@@ -109,7 +123,7 @@ const Preview = () => {
       ) : (
         <div className='agent-preview'>
           <div className='agent-preview-bg' />
-          <div id='agent-preview-root' />
+          <div id='agent-preview-root' data-layout={layout} />
         </div>
       )}
     </>

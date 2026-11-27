@@ -1,11 +1,9 @@
-import { createRoot } from '@wordpress/element';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import jsBeautify from 'js-beautify';
 
-import ChatbotPlaceholder from '../assets/svg/chatbot-no-avatar.svg';
 import {
   CUSTOMIZATION_KEYS, GREETING_MESSAGE, KEY_KEYCODE_LIST, PLATFORMS, STEPS, URL_REGEX
 } from '../constants';
@@ -42,15 +40,6 @@ export const unicodeEncode = input => String(input)
 export const getEmbedSource = () => platformSettings.PROVIDER_CHATBOT_EMBED_SRC;
 
 export const createEmbed = ({ agentId }) => `<script src='https://cdn.jotfor.ms/agent/embedjs/${unicodeEncode(agentId)}/embed.js?skipWelcome=1&maximizable=1'></script>`;
-
-export const resetAgentPreviewRoot = () => {
-  const rootEl = document.querySelector('#agent-preview-root');
-  if (!rootEl) {
-    return;
-  }
-  const root = createRoot(rootEl);
-  root.render(<ChatbotPlaceholder class='chatbot-image' alt='Chatbot Preview' />);
-};
 
 // eslint-disable-next-line no-promise-executor-return
 export const awaitFor = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -185,7 +174,7 @@ export const valueWithSlash = val => {
 };
 
 export const getGreetingMessege = (language, currentMessage) => {
-  const isDefault = currentMessage === GREETING_MESSAGE.en;
+  const isDefault = Object.values(GREETING_MESSAGE).includes(currentMessage);
   return isDefault && GREETING_MESSAGE[language] ? { [CUSTOMIZATION_KEYS.GREETING_MESSAGE]: GREETING_MESSAGE[language] } : {};
 };
 

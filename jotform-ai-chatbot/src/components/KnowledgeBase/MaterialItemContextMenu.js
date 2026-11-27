@@ -4,9 +4,10 @@ import {
 } from '@headlessui/react';
 import { func } from 'prop-types';
 
+import { ALL_TEXTS } from '../../constants';
 import { useElementScrollListener } from '../../hooks';
 import {
-  IconEllipsisVertical, IconNotificationTextFilled, IconPencilLineFilled, IconTrashExclamationFilled
+  IconEllipsisVertical, IconNotificationTextFilled, IconTrashExclamationFilled
 } from '../UI/Icon';
 
 const CloserComponentOnScroll = () => {
@@ -19,19 +20,14 @@ const CloserComponentOnScroll = () => {
 };
 
 const MaterialItemContextMenu = ({
-  onEditClick,
   onSummaryClick,
   onDeleteClick
 }) => (
   <Popover className='jfMaterialItemContextMenu'>
-    <PopoverButton type='button' className='jfMaterialItemContextMenu--button'>
+    <PopoverButton type='button' className='jfMaterialItemContextMenu--button' aria-label={ALL_TEXTS.MORE_ACTIONS}>
       <IconEllipsisVertical />
     </PopoverButton>
     <PopoverPanel anchor='bottom end' className='jfMaterialItemContextMenu--panel'>
-      <button type='button' onClick={onEditClick} className='jfMaterialItemContextMenu--panel-button'>
-        <IconPencilLineFilled />
-        <span>Edit</span>
-      </button>
       <button type='button' onClick={onSummaryClick} className='jfMaterialItemContextMenu--panel-button'>
         <IconNotificationTextFilled />
         <span>Summary</span>
@@ -48,7 +44,6 @@ const MaterialItemContextMenu = ({
 export default MaterialItemContextMenu;
 
 MaterialItemContextMenu.propTypes = {
-  onEditClick: func,
   onSummaryClick: func,
   onDeleteClick: func
 };

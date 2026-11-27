@@ -10,7 +10,7 @@ import {
 import { getGreetingMessege } from '../../utils';
 import { createAgentSaveQueue } from '../queueByAgent';
 import { agentActionCreators } from './agentSlice';
-import { GET_PLATFORM_AGENT, USE_PLATFORM_AGENT } from './commonActions';
+import { GET_PLATFORM_AGENT, SET_LANGUAGE, USE_PLATFORM_AGENT } from './commonActions';
 
 const UPDATE_POPOVER = 'customization/UPDATE_POPOVER';
 
@@ -33,6 +33,15 @@ export const customizationReducer = (state = customizationInitialState, action =
   switch (action.type) {
     case UPDATE_POPOVER:
       return { ...state, customizations: { ...state.customizations, ...action.payload } };
+
+    case SET_LANGUAGE:
+      return {
+        ...state,
+        customizations: {
+          ...state.customizations,
+          ...getGreetingMessege(action.payload.language, state.customizations.greetingMessage)
+        }
+      };
 
     case USE_PLATFORM_AGENT.SUCCESS:
     case GET_PLATFORM_AGENT.SUCCESS: {

@@ -3,7 +3,7 @@
  */
 
 import {
-  IconAnnotationInfoFilled, IconAnnotationQuestionFilled, IconArrowUpFromBracket, IconLinkDiagonal
+  IconAnnotationQuestionFilled, IconArrowUpFromBracket, IconLinkDiagonal, IconMessagePlusFilled
 } from '../components/UI/Icon';
 import { ALL_TEXTS } from './texts.js';
 
@@ -42,29 +42,29 @@ export const TONE_OF_VOICES = [
 
 export const TRAIN_TYPES = {
   TEXT: {
-    name: 'Knowledge',
-    desc: 'Add text-based information to train your chatbot.',
-    icon: <IconAnnotationInfoFilled />,
+    name: ALL_TEXTS.KNOWLEDGE_SOURCE,
+    desc: ALL_TEXTS.KNOWLEDGE_SOURCE_DESCRIPTION,
+    icon: <IconMessagePlusFilled />,
     isPublic: true,
     iconClassName: 'isKnowledge'
   },
   DOCUMENT: {
-    name: 'File',
-    desc: 'Upload files to train your chatbot.',
+    name: ALL_TEXTS.FILE_SOURCE,
+    desc: ALL_TEXTS.FILE_SOURCE_DESCRIPTION,
     icon: <IconArrowUpFromBracket />,
     isPublic: true,
     iconClassName: 'isDocument'
   },
   URL: {
-    name: 'Link',
-    desc: 'Add website URLs train your chatbot with dynamic information.',
+    name: ALL_TEXTS.LINK_SOURCE,
+    desc: ALL_TEXTS.LINK_SOURCE_DESCRIPTION,
     icon: <IconLinkDiagonal />,
     isPublic: true,
     iconClassName: 'isURL'
   },
   QA: {
-    name: 'Questions & Answers',
-    desc: 'Provide a question-and-answer pairing your chatbot can use in conversations.',
+    name: ALL_TEXTS.QA_SOURCE,
+    desc: ALL_TEXTS.QA_SOURCE_DESCRIPTION,
     icon: <IconAnnotationQuestionFilled />,
     isPublic: true,
     iconClassName: 'isQA'

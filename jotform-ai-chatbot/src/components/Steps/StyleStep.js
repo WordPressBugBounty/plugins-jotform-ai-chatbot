@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import React, { useCallback, useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import debounce from 'lodash/debounce';
 
 import { saveInstallment } from '../../api';
@@ -27,6 +27,7 @@ const StyleStep = () => {
     themeName,
     previewAgentId,
     themeCustomizations,
+    themePreview,
     platformSettings: { PROVIDER_API_KEY }
   } = state;
 
@@ -34,16 +35,35 @@ const StyleStep = () => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
+  const colors = { ...themeCustomizations, ...themePreview };
+
+  const { queueColor, cancelColors } = useMemo(() => {
+    const pendingColors = new Map();
+    const saveColors = debounce(() => {
+      pendingColors.forEach((value, prop) => {
+        dispatch(ACTION_CREATORS.saveThemeProperty(previewAgentId, { type: 'style', prop, value }, PROVIDER_API_KEY));
+      });
+      pendingColors.clear();
+    }, 300);
+    return {
+      queueColor: (prop, value) => {
+        pendingColors.set(prop, value);
+        saveColors();
+      },
+      cancelColors: () => {
+        pendingColors.clear();
+        saveColors.cancel();
+      }
+    };
+  }, [dispatch, previewAgentId, PROVIDER_API_KEY]);
+
   const handleChangeTheme = themeNm => {
-    dispatch(ACTION_CREATORS.saveTheme(previewAgentId, THEME_MAP[themeNm], PROVIDER_API_KEY, themeNm));
+    cancelColors();
+    const theme = THEME_MAP[themeNm];
+    const properties = Object.fromEntries(theme.properties.map(({ prop, value }) => [prop, value]));
+    dispatch(ACTION_CREATORS.previewTheme(properties));
+    dispatch(ACTION_CREATORS.saveTheme(previewAgentId, theme, PROVIDER_API_KEY, themeNm));
   };
-
-  const handleChangeThemeProperty = (prop, value) => {
-    const data = { type: 'style', prop, value };
-    dispatch(ACTION_CREATORS.saveThemeProperty(previewAgentId, data, PROVIDER_API_KEY));
-  };
-
-  const debouncedHandleChangeThemeProperty = useCallback(debounce(handleChangeThemeProperty, 300), [previewAgentId]);
 
   const validateColor = color => {
     if (isValidHex(color) || isValidRgba(color)) {
@@ -55,7 +75,8 @@ const StyleStep = () => {
   const handleInputChange = prop => value => {
     const color = validateColor(value);
     if (color) {
-      debouncedHandleChangeThemeProperty(prop, value);
+      dispatch(ACTION_CREATORS.previewTheme({ [prop]: value }));
+      queueColor(prop, value);
     }
   };
 
@@ -71,7 +92,7 @@ const StyleStep = () => {
                 key={theme.id}
                 style={{ background: getThemeColor(THEME_MAP[theme.name], 'pageBackgroundStart') }}
                 onClick={() => handleChangeTheme(theme.name)}
-                className={themeName === theme.name ? 'isSelected' : ''}
+                className={(themePreview.activeTheme ?? themeName) === theme.name ? 'isSelected' : ''}
               >
                 <span className='chatBg' style={{ background: getThemeColor(THEME_MAP[theme.name], 'chatBackground') }}>
                   <span className='chatText' style={{ color: getThemeColor(THEME_MAP[theme.name], 'inputTextColor') }}>A</span>
@@ -87,14 +108,14 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.START_COLOR}</h4>
             <InputColor
-              defaultValue={themeCustomizations[THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR]}
+              defaultValue={colors[THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR)}
             />
           </div>
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.END_COLOR}</h4>
             <InputColor
-              defaultValue={themeCustomizations[THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR]}
+              defaultValue={colors[THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR)}
             />
           </div>
@@ -105,15 +126,20 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-full'>
             <h4>{ALL_TEXTS.CHAT_BACKGROUND_COLOR}</h4>
             <InputColor
-              defaultValue={themeCustomizations[THEME_CUSTOMIZATION_KEYS.CHAT_BG_COLOR]}
+              defaultValue={colors[THEME_CUSTOMIZATION_KEYS.CHAT_BG_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.CHAT_BG_COLOR)}
             />
           </div>
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.FONT_FAMILY}</h4>
             <Dropdown
-              value={themeCustomizations.fontFamily}
-              onChange={value => handleChangeThemeProperty(THEME_CUSTOMIZATION_KEYS.FONT_FAMILY, value)}
+              ariaLabel={ALL_TEXTS.FONT_FAMILY}
+              value={colors.fontFamily}
+              onChange={value => {
+                const prop = THEME_CUSTOMIZATION_KEYS.FONT_FAMILY;
+                dispatch(ACTION_CREATORS.previewTheme({ [prop]: value }));
+                dispatch(ACTION_CREATORS.saveThemeProperty(previewAgentId, { type: 'style', prop, value }, PROVIDER_API_KEY));
+              }}
             >
               {FONTS.map(font => (
                 <option
@@ -128,7 +154,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.CHAT_THEME_COLOR}</h4>
             <InputColor
-              defaultValue={themeCustomizations[THEME_CUSTOMIZATION_KEYS.FONT_COLOR]}
+              defaultValue={colors[THEME_CUSTOMIZATION_KEYS.FONT_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.FONT_COLOR)}
             />
           </div>
@@ -139,14 +165,14 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.BUTTON_COLOR}</h4>
             <InputColor
-              defaultValue={themeCustomizations[THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR]}
+              defaultValue={colors[THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR)}
             />
           </div>
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.ICON_COLOR}</h4>
             <InputColor
-              defaultValue={themeCustomizations[THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR]}
+              defaultValue={colors[THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR)}
             />
           </div>
