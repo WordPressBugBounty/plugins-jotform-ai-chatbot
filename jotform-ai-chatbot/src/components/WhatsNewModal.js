@@ -5,7 +5,7 @@ import WhatsNewImg from '../assets/images/whats-new-img-ca.png';
 import { ALL_TEXTS, WHATS_NEW_MODAL_LCST_FLAG } from '../constants';
 import { useLocalStorageModal } from '../hooks';
 import Button from './UI/Button';
-import Modal from './UI/Modal';
+import Modal, { ModalDescription, ModalTitle } from './UI/Modal';
 
 const WhatsNewModal = () => {
   const [isModalVisible, closeModal] = useLocalStorageModal(WHATS_NEW_MODAL_LCST_FLAG);
@@ -20,18 +20,13 @@ const WhatsNewModal = () => {
     <Modal
       open={isModalVisible}
       onClose={closeModal}
-      ariaLabel={ALL_TEXTS.WHATS_NEW}
       size='medium'
       className='jfModal--whats-new'
-      aria-labelledby='whatsNewTitle'
-      aria-describedby='whatsNewTescription'
-      role='dialog'
-      aria-modal='true'
     >
       <div className='jfModal--header'>
         <div className='jfModal--header-title'>
-          <h3 id='whatsNewTitle'>{ALL_TEXTS.WHATS_NEW}</h3>
-          <p id='whatsNewTescription'>{ALL_TEXTS.GET_THE_LATEST_CHANGES_AND_UPDATES}</p>
+          <ModalTitle as='h3'>{ALL_TEXTS.WHATS_NEW}</ModalTitle>
+          <ModalDescription>{ALL_TEXTS.GET_THE_LATEST_CHANGES_AND_UPDATES}</ModalDescription>
         </div>
       </div>
       <div className='jfModal--body'>

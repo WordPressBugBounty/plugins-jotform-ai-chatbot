@@ -1,14 +1,15 @@
 import React, { forwardRef } from 'react';
-import { Dialog as HeadlessModal } from '@headlessui/react';
+import { Dialog as HeadlessModal, DialogPanel } from '@headlessui/react';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
 
 import '../../styles/modal.scss';
 
+import { ALL_TEXTS } from '../../constants';
 import Button from './Button';
 import { IconXmark } from './Icon';
 
-export { Portal } from '@headlessui/react';
+export { Description as ModalDescription, DialogTitle as ModalTitle, Portal } from '@headlessui/react';
 
 const Modal = forwardRef(({
   open,
@@ -16,7 +17,6 @@ const Modal = forwardRef(({
   initialFocus,
   zIndex,
   children,
-  ariaLabel,
   size,
   noFade,
   as: InnerComponent,
@@ -49,12 +49,11 @@ const Modal = forwardRef(({
       initialFocus={initialFocus}
       style={{ zIndex }}
       className={containerClassName}
-      aria-modal
       ref={ref}
       data-magnet-modal
     >
-      <InnerComponent
-        aria-label={ariaLabel}
+      <DialogPanel
+        as={InnerComponent}
         className={modalClassName}
         {...rest}
       >
@@ -64,11 +63,11 @@ const Modal = forwardRef(({
             startIcon={<IconXmark />}
             colorStyle='secondary'
             rounded
-            aria-label='Close Button'
+            aria-label={ALL_TEXTS.CLOSE_DIALOG}
           />
         </div>
         {children}
-      </InnerComponent>
+      </DialogPanel>
     </HeadlessModal>
   );
 });
@@ -84,7 +83,6 @@ Modal.propTypes = {
   ]),
   zIndex: PropTypes.number,
   children: PropTypes.node.isRequired,
-  ariaLabel: PropTypes.string,
   size: PropTypes.oneOf(['small', 'medium', 'large']),
   noFade: PropTypes.bool,
   as: PropTypes.elementType,
@@ -100,8 +98,7 @@ Modal.defaultProps = {
   as: 'div',
   fitOnMobile: false,
   className: '',
-  initialFocus: null,
-  ariaLabel: null
+  initialFocus: null
 };
 
 export default Modal;

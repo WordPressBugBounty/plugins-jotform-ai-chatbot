@@ -28,9 +28,14 @@
     }
   }
   &--input {
-    opacity: 0;
-    width: 0;
-    height: 0;
+    &:focus-visible + .chatbot-toggle--slider {
+      outline: 2px solid var(--jfv-navy-700);
+      outline-offset: 2px;
+    }
+    &:disabled + .chatbot-toggle--slider {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
     &:checked {
       & + .chatbot-toggle--slider {
         background-color: #0075e3;

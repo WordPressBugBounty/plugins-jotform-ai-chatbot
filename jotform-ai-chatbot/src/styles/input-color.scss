@@ -1,3 +1,5 @@
+@use "mixins";
+
 .jfInputColor {
   position: relative;
   &--picker {
@@ -16,6 +18,7 @@
       border: 0;
       outline: 0;
       border: 1px solid rgba(10, 21, 81, 0.2);
+      @include mixins.icon-button-focus(inset 0 0 0 4px var(--jfv-white));
     }
     &:not(.isSelected) {
       button {

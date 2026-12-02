@@ -18,7 +18,7 @@
 
   &:focus-within {
     border-color: var(--jfv-blue-500);
-    outline-color: var(--jfv-blue-200);
+    outline-color: var(--jfv-blue-600);
   }
   &:has(:disabled) {
     background: var(--jfv-navy-50);
@@ -29,7 +29,7 @@
 
   &--counter {
     font-size: 14px;
-    color: var(--jfv-navy-200);
+    color: var(--jfv-navy-300);
     padding: 0 12px 8px;
     display: flex;
     justify-content: flex-end;
@@ -61,7 +61,7 @@
     }
 
     &::placeholder {
-      color: var(--jfv-navy-200);
+      color: var(--jfv-navy-300);
     }
   }
 }

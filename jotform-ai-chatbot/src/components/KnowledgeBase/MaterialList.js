@@ -2,7 +2,7 @@ import React, { useDeferredValue, useMemo } from 'react';
 import { array, func, string } from 'prop-types';
 
 import NoResultImg from '../../assets/svg/material-no-result.svg';
-import { ALL_TEXTS, TRAIN_TYPES } from '../../constants';
+import { ALL_TEXTS, DYNAMIC_TEXTS, TRAIN_TYPES } from '../../constants';
 import { buildSearchText, scoreItem, tokenizeQuery } from '../../utils';
 import MaterialListItem from './MaterialListItem';
 
@@ -75,12 +75,13 @@ const MaterialList = ({
 
   return (
     <div className='jfMaterialList'>
+      <p className='sr-only' role='status'>{DYNAMIC_TEXTS.KNOWLEDGE_RESULT_COUNT(filteredMaterials.length)}</p>
       {filteredMaterials.map(material => (
         <MaterialListItem key={material.uuid} material={material} onEditClick={onEditClick} onDeleteClick={onDeleteClick} />
       ))}
       {filteredMaterials.length === 0 && (
         <div className='jfMaterialList--no-result'>
-          <div className='jfMaterialList--no-result-icon'><NoResultImg /></div>
+          <div className='jfMaterialList--no-result-icon'><NoResultImg aria-hidden='true' /></div>
           <div className='jfMaterialList--no-result-content'>
             <h3 className='jfMaterialList--no-result-content-title'>{ALL_TEXTS.KNOWLEDGE_NO_RESULTS}</h3>
             <p className='jfMaterialList--no-result-content-desc'>{ALL_TEXTS.KNOWLEDGE_NO_RESULTS_DESCRIPTION}</p>

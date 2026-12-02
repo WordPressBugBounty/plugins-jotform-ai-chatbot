@@ -1,3 +1,5 @@
+@use "mixins";
+
 .jfInput {
   display: flex;
   width: 100%;
@@ -22,14 +24,14 @@
     border-color: var(--jfv-navy-300);
   }
 
-  &:focus-within {
+  &:focus-within:not(:has(.jfInput--suffix:focus-visible)) {
     border-color: var(--jfv-blue-500);
-    outline-color: var(--jfv-blue-200);
+    outline-color: var(--jfv-blue-600);
   }
 
   &--counter {
     font-size: 14px;
-    color: var(--jfv-navy-200);
+    color: var(--jfv-navy-300);
     padding: 0 12px 0 0;
     display: flex;
     align-items: center;
@@ -61,7 +63,7 @@
     }
 
     &::placeholder {
-      color: var(--jfv-navy-200);
+      color: var(--jfv-navy-300);
     }
   }
 
@@ -98,10 +100,20 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 0 12px 0 0;
+    align-self: center;
+    height: 32px;
+    margin-inline-end: 3px;
+    padding: 0 6px;
     border: none;
+    border-radius: 4px;
     background-color: unset;
     cursor: pointer;
+
+    @include mixins.icon-button-focus;
+
+    &:focus-visible {
+      background-color: var(--jfv-navy-25);
+    }
     &-icon {
       display: block;
       width: 20px;

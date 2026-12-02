@@ -89,12 +89,12 @@ const VisibilityLayout = () => {
         <div className='customize-option position'>
           <div className='jfpContent-wrapper--customization-title'>
             <div>
-              <h3>{ALL_TEXTS.POSITION}</h3>
+              <h3 id='jaic-position-label'>{ALL_TEXTS.POSITION}</h3>
               <p>{ALL_TEXTS.CHOOSE_THE_AI_AGENT}</p>
             </div>
           </div>
-          <ul className='jfpContent-wrapper--customization-position'>
-            <li>
+          <ul className='jfpContent-wrapper--customization-position' role='radiogroup' aria-labelledby='jaic-position-label'>
+            <li role='none'>
               <Radio
                 label={ALL_TEXTS.LEFT}
                 onChange={() => handleChangePosition(POSITION.LEFT)}
@@ -104,9 +104,8 @@ const VisibilityLayout = () => {
                 checked={position === POSITION.LEFT}
               />
             </li>
-            <li>
+            <li role='none'>
               <Radio
-                description={`(${ALL_TEXTS.RIGHT})`}
                 label={ALL_TEXTS.RIGHT}
                 onChange={() => handleChangePosition(POSITION.RIGHT)}
                 size='small'

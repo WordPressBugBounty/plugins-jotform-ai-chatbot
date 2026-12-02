@@ -10,6 +10,11 @@ $icon: "data:image/svg+xml,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewB
   margin: 24px auto 0;
   display: block;
 
+  &:focus-visible {
+    outline: 2px solid var(--jfv-navy-700);
+    outline-offset: 4px;
+  }
+
   &::-webkit-slider-runnable-track {
     border-radius: 8px;
     height: 12px;

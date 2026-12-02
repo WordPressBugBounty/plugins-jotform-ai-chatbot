@@ -7,10 +7,11 @@ import {
 import '../../styles/material-summary-modal.scss';
 
 import { getMaterialById } from '../../api';
+import { ALL_TEXTS } from '../../constants';
 import { platformSettings } from '../../utils';
 import Button from '../UI/Button';
 import { IconAnnotationInfoFilled } from '../UI/Icon';
-import Modal from '../UI/Modal';
+import Modal, { ModalTitle } from '../UI/Modal';
 
 const getTextBlock = (title, content, contentCustomClass) => (
   <div className='getTextBlock'>
@@ -31,23 +32,48 @@ const MaterialSummaryModal = ({
   isOpen,
   onClose
 }) => {
-  const [trainedData, setTrainedData] = useState('');
+  const [trainedMaterial, setTrainedMaterial] = useState({ status: 'loading', content: '' });
+  const agentId = material?.agent_id;
+  const materialId = material?.uuid;
 
   const closeModal = () => {
     onClose();
   };
 
   useEffect(() => {
-    if (!isOpen) return;
-    getMaterialById(material.agent_id, material.uuid, platformSettings.PROVIDER_API_KEY)
-      .then(materialWithTrainedData => { setTrainedData(materialWithTrainedData.trained_data); });
-  }, [isOpen]);
+    if (!isOpen) return undefined;
+
+    let current = true;
+    setTrainedMaterial({ status: 'loading', content: '' });
+    getMaterialById(agentId, materialId, platformSettings.PROVIDER_API_KEY)
+      .then(({ trained_data: trainedData }) => {
+        if (current) setTrainedMaterial({ status: 'ready', content: trainedData });
+      })
+      .catch(() => {
+        if (current) setTrainedMaterial({ status: 'error', content: '' });
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [isOpen, agentId, materialId]);
+
+  const content = (
+    <>
+      <div role='status'>
+        {trainedMaterial.status === 'loading' && ALL_TEXTS.LOADING}
+      </div>
+      <div role='alert'>
+        {trainedMaterial.status === 'error' && ALL_TEXTS.MATERIAL_CONTENT_LOAD_ERROR}
+      </div>
+      {trainedMaterial.content}
+    </>
+  );
 
   return (
     <Modal
       open={isOpen}
       onClose={closeModal}
-      ariaLabel='Material Summary Modal'
       size='large'
     >
       <div className='material-summary-modal--title'>
@@ -55,13 +81,13 @@ const MaterialSummaryModal = ({
           {icon || <IconAnnotationInfoFilled />}
         </span>
         <div className='material-summary-modal--title-text'>
-          <strong>{materialTitle}</strong>
+          <ModalTitle as='strong'>{materialTitle}</ModalTitle>
           <span>{materialURL}</span>
         </div>
       </div>
       <div className='material-summary-modal--content'>
-        {materialContent && getTextBlock('Summary', materialContent, 'summary')}
-        {getTextBlock('Content', trainedData || '', 'content')}
+        {materialContent && getTextBlock(ALL_TEXTS.MATERIAL_SUMMARY, materialContent, 'summary')}
+        {getTextBlock(ALL_TEXTS.MATERIAL_CONTENT, content, 'content')}
       </div>
       <div className='material-summary-modal--footer'>
         <Button onClick={closeModal} colorStyle='primary' variant='filled'>Done</Button>

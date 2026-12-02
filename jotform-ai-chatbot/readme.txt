@@ -5,7 +5,7 @@ Tags: AI, chatbot, chatGPT, helpdesk, live chat
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.9.0
+Stable tag: 3.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -179,6 +179,16 @@ See [the Jotform AI Chatbot WordPress Plugin support page](https://wordpress.org
 5. How It Works
 
 == Changelog ==
+= 3.9.1 (2026-12-01) =
+* Updated - Add keyboard navigation between conversation messages, with visible focus and screen reader labels.
+* Fixed - Keep keyboard focus rings visible in the agent picker.
+* Fixed - Restore the appearance of disabled WooCommerce toggles.
+* Updated - Play or pause the setup animation directly from the video.
+* Fixed - Keep the recovery screen stable during retries and open account settings on its own.
+* Fixed - Make keyboard focus visible without clipping and improve dropdown navigation.
+* Updated - Improve keyboard and screen reader support for the chatbot editor, preview, and dialogs.
+* Updated - Improve focus and announcements when moving between Knowledge Base screens.
+
 = 3.9.0 (2026-11-27) =
 * Added - Show Gmail drafts and sent replies, along with Instagram stories and post comments, in Conversations
 * Fixed - Reflect agent name, role, avatar, and theme changes in the open chatbot preview

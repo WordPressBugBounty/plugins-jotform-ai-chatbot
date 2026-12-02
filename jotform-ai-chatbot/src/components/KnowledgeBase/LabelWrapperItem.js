@@ -6,7 +6,8 @@ const LabelWrapperItem = ({
   children,
   heading,
   desc,
-  customClass
+  customClass,
+  fieldId
 }) => (
   <div className={classnames(
     'jfMaterialEditor--label-wrapper',
@@ -14,18 +15,19 @@ const LabelWrapperItem = ({
   )}
   >
     <div>
-      <h3>{heading}</h3>
-      <p>{desc}</p>
+      <h3>{fieldId ? <label htmlFor={fieldId}>{heading}</label> : heading}</h3>
+      {desc && <p id={fieldId ? `${fieldId}-description` : undefined}>{desc}</p>}
     </div>
     {children}
   </div>
 );
 
 LabelWrapperItem.propTypes = {
-  children: node.isRequired,
+  children: node,
   heading: string.isRequired,
-  desc: string.isRequired,
-  customClass: string
+  desc: string,
+  customClass: string,
+  fieldId: string
 };
 
 export default LabelWrapperItem;

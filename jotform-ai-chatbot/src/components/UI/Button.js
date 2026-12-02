@@ -1,7 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
 import {
-  bool, func, node, object, oneOf, string
+  bool, func, node, object, oneOf, oneOfType, string
 } from 'prop-types';
 
 import '../../styles/button.scss';
@@ -21,6 +21,7 @@ const Button = ({
   fullWidth = false,
   href = '',
   role,
+  type = 'button',
   disabled = false,
   ...props
 }) => {
@@ -47,15 +48,17 @@ const Button = ({
   );
 
   if (href) {
+    const isDisabled = loader || disabled;
     return (
       <a
         {...props}
-        href={href}
+        href={isDisabled ? undefined : href}
         className={buttonClass}
-        onClick={onClick}
+        onClick={isDisabled ? undefined : onClick}
         ref={buttonRef}
-        role='button'
-        disabled={loader || disabled}
+        role={isDisabled ? 'link' : undefined}
+        aria-disabled={isDisabled || undefined}
+        {...(isDisabled && { tabIndex: -1 })}
       >
         {content}
       </a>
@@ -65,7 +68,7 @@ const Button = ({
   return (
     <button
       {...props}
-      type='button'
+      type={type === 'submit' ? 'submit' : 'button'}
       className={buttonClass}
       onClick={onClick}
       disabled={loader || disabled}
@@ -88,10 +91,11 @@ Button.propTypes = {
   size: oneOf(['small', 'medium', 'large']),
   rounded: bool,
   className: string,
-  buttonRef: object,
+  buttonRef: oneOfType([func, object]),
   fullWidth: bool,
   href: string,
   role: string,
+  type: oneOf(['button', 'submit']),
   disabled: bool
 };
 

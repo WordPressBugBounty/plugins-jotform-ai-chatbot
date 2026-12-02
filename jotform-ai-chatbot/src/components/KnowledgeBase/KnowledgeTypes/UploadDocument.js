@@ -1,8 +1,11 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { getOr } from 'lodash/fp';
-import { bool, func, object } from 'prop-types';
+import React, {
+  useEffect, useId, useRef, useState
+} from 'react';
+import {
+  bool, func, object, string
+} from 'prop-types';
 
-import { ALL_TEXTS, TRAIN_TYPES } from '../../../constants';
+import { ALL_TEXTS, DYNAMIC_TEXTS, TRAIN_TYPES } from '../../../constants';
 import Button from '../../UI/Button.js';
 import {
   IconCloudArrowUp, IconDocumentDocFilled, IconDocumentPdfFilled, IconXmark
@@ -16,79 +19,69 @@ const ALLOWED_FILE_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 ];
 
-// eslint-disable-next-line no-unused-vars
-const getIconName = file => (file?.type.indexOf('pdf') > -1 ? 'document_pdf' : 'document_doc');
-
-const ListFile = ({
-  // eslint-disable-next-line react/prop-types
-  selectedFile, setMockFile, setActualFile
-}) => {
-  const iconName = getIconName(selectedFile);
-  return (
-    <div
-      className='upload-document-preview'
-    >
-      {iconName === 'document_doc' ? (
-        <IconDocumentDocFilled className='upload-document-preview-icon' />
-      ) : (
-        <IconDocumentPdfFilled className='upload-document-preview-icon' />
-      )}
-      {/* eslint-disable-next-line react/prop-types */}
-      <p className='upload-document-preview-text'>{selectedFile?.name}</p>
-      <Button
-        variant='ghost'
-        className='upload-document-preview-text-close'
-        endIcon={<IconXmark />}
-        onClick={() => {
-          setMockFile();
-          setActualFile();
-        }}
-      />
-    </div>
-  );
-};
-
 const UploadDocument = ({
   isLoading,
   handleSave,
   setErrorMsg,
+  errorId,
   editingMaterial
 }) => {
-  const [actualFile, setActualFile] = useState();
-  const [mockFile, setMockFile] = useState(editingMaterial?.meta ? { name: editingMaterial.meta.fileName, type: editingMaterial.meta.fileName } : undefined);
-  const selectedFile = useMemo(() => actualFile || mockFile, [actualFile, mockFile]);
+  const titleId = useId();
+  const [selectedFile, setSelectedFile] = useState(() => {
+    const name = editingMaterial?.meta?.fileName;
+    return name ? { name, type: name } : null;
+  });
+  const [isFileInvalid, setIsFileInvalid] = useState(false);
   const fileInputRef = useRef(null);
+  const pickerButtonRef = useRef(null);
+  const removeButtonRef = useRef(null);
+  const shouldRestoreFocus = useRef(false);
   const [changedMaterialData, setChangedMaterialData] = useState({});
 
+  useEffect(() => {
+    if (!shouldRestoreFocus.current) return;
+    (selectedFile ? removeButtonRef : pickerButtonRef).current?.focus();
+    shouldRestoreFocus.current = false;
+  }, [selectedFile]);
+
   const handleMaterialDataChange = e => {
-    const { id, value } = e.target;
-    setChangedMaterialData({ ...changedMaterialData, [id]: value });
+    const { name, value } = e.target;
+    setChangedMaterialData(prev => ({ ...prev, [name]: value }));
   };
   const isEditingMode = !!editingMaterial;
 
   const handleFileSelect = file => {
-    if (ALLOWED_FILE_TYPES.includes(file.type)) {
-      setActualFile(file);
-      handleMaterialDataChange({ target: { id: 'file', value: file } });
-    } else {
-      setErrorMsg(ALL_TEXTS.UPLOAD_A_PDF);
+    if (!file) return;
+    const isAllowed = ALLOWED_FILE_TYPES.includes(file.type);
+    setIsFileInvalid(!isAllowed);
+    setErrorMsg(isAllowed ? '' : ALL_TEXTS.UPLOAD_A_PDF);
+    if (isAllowed) {
+      shouldRestoreFocus.current = [pickerButtonRef.current, fileInputRef.current].includes(document.activeElement);
+      setSelectedFile(file);
+      setChangedMaterialData(prev => ({ ...prev, file }));
     }
   };
 
-  const handleDrop = e => {
-    e.preventDefault();
-
-    const file = getOr(null, '[0]', e.dataTransfer.files);
-    if (file) {
-      handleFileSelect(file);
-    }
+  const handleDrop = event => {
+    event.preventDefault();
+    handleFileSelect(event.dataTransfer.files[0]);
   };
 
-  const handleFileInputChange = e => {
-    const file = getOr(null, '[0]', e.target.files);
-    if (file) {
-      handleFileSelect(file);
-    }
+  const handleFileInputChange = event => {
+    const input = event.currentTarget;
+    handleFileSelect(input.files[0]);
+    input.value = '';
+  };
+
+  const handleRemoveFile = () => {
+    shouldRestoreFocus.current = document.activeElement === removeButtonRef.current;
+    setSelectedFile(null);
+    setIsFileInvalid(false);
+    setErrorMsg('');
+    setChangedMaterialData(prev => {
+      const { file, ...rest } = prev;
+      return rest;
+    });
   };
 
   const handleUploadButtonClick = () => {
@@ -99,31 +92,6 @@ const UploadDocument = ({
     });
   };
 
-  // eslint-disable-next-line react/no-unstable-nested-components
-  const UploadFile = () => (
-    <div
-      onDragOver={e => e.preventDefault()}
-      onDrop={handleDrop}
-      className='upload-area-container'
-    >
-      <IconCloudArrowUp className='cloud-icon' />
-      <span className='upload-area-title'>{ALL_TEXTS.UPLOAD_A_DOCUMENT}</span>
-      <p className='upload-area-desc'>
-        <span>
-          {ALL_TEXTS.DRAG_AND_DROP_YOUR_FILE}
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions,jsx-a11y/click-events-have-key-events */}
-          <span className='upload-area-link' onClick={() => fileInputRef.current?.click()}> upload a file</span>
-        </span>
-      </p>
-      <input
-        type='file'
-        onChange={handleFileInputChange}
-        className='hidden'
-        ref={fileInputRef}
-      />
-    </div>
-  );
-
   return (
     <div className='jfMaterialEditor--container'>
       <div className='jfMaterialEditor--inner'>
@@ -131,12 +99,13 @@ const UploadDocument = ({
           <div className='upload-document-container'>
             {isEditingMode && (
               <LabelWrapperItem
-                heading='Title'
-                desc=''
+                heading={ALL_TEXTS.MATERIAL_TITLE}
+                fieldId={titleId}
                 customClass='p-0'
               >
                 <Input
-                  id='title'
+                  id={titleId}
+                  name='title'
                   onChange={handleMaterialDataChange}
                   defaultValue={editingMaterial?.title || TRAIN_TYPES.DOCUMENT.name}
                 />
@@ -144,13 +113,50 @@ const UploadDocument = ({
             )}
 
             <LabelWrapperItem
-              heading='Upload Files'
+              heading={ALL_TEXTS.UPLOAD_FILES}
               desc={ALL_TEXTS.TRAIN_YOUR_CHATBOT}
               customClass='label'
             />
-            {selectedFile
-              ? <ListFile {...{ selectedFile, setMockFile, setActualFile }} />
-              : <UploadFile />}
+            {selectedFile ? (
+              <div className='upload-document-preview'>
+                {selectedFile.type.includes('pdf')
+                  ? <IconDocumentPdfFilled className='upload-document-preview-icon' aria-hidden='true' />
+                  : <IconDocumentDocFilled className='upload-document-preview-icon' aria-hidden='true' />}
+                <p className='upload-document-preview-text'>{selectedFile.name}</p>
+                <Button
+                  variant='ghost'
+                  className='upload-document-preview-text-close'
+                  endIcon={<IconXmark />}
+                  buttonRef={removeButtonRef}
+                  aria-label={DYNAMIC_TEXTS.REMOVE_FILE(selectedFile.name)}
+                  onClick={handleRemoveFile}
+                />
+              </div>
+            ) : (
+              <div onDragOver={event => event.preventDefault()} onDrop={handleDrop} className='upload-area-container'>
+                <IconCloudArrowUp className='cloud-icon' aria-hidden='true' />
+                <span className='upload-area-title'>{ALL_TEXTS.UPLOAD_A_DOCUMENT}</span>
+                <p className='upload-area-desc'>
+                  {ALL_TEXTS.DRAG_AND_DROP_YOUR_FILE}{' '}
+                  <button
+                    type='button'
+                    className='upload-area-link'
+                    ref={pickerButtonRef}
+                    aria-describedby={isFileInvalid ? errorId : undefined}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {ALL_TEXTS.UPLOAD_FILE}
+                  </button>
+                </p>
+              </div>
+            )}
+            <input
+              type='file'
+              accept={ALLOWED_FILE_TYPES.join(',')}
+              onChange={handleFileInputChange}
+              hidden
+              ref={fileInputRef}
+            />
           </div>
         </div>
       </div>
@@ -175,6 +181,7 @@ UploadDocument.propTypes = {
   handleSave: func.isRequired,
   isLoading: bool,
   setErrorMsg: func.isRequired,
+  errorId: string.isRequired,
   editingMaterial: object
 };
 

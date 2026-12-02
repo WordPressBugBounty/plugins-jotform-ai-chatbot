@@ -1,81 +1,39 @@
-import React from 'react';
-import cx from 'classnames';
+import React, { forwardRef, useId } from 'react';
+import { arrayOf, shape, string } from 'prop-types';
 
 import { ALL_TEXTS } from '../../constants';
-import { SETTINGS_TABS } from '../../constants/wizard';
-import { useWizard } from '../../hooks';
-import { ACTION_CREATORS } from '../../store';
 import Button from '../UI/Button';
+import Tab, { TabList } from '../UI/Tab';
 
-const SettingsTab = () => {
-  const { dispatch, state } = useWizard();
+const SettingsTabButton = forwardRef((props, ref) => (
+  <Button {...props} buttonRef={ref} colorStyle='secondary' variant='ghost' fullWidth />
+));
 
-  const { activeSettingsTab } = state;
+SettingsTabButton.displayName = 'SettingsTabButton';
 
-  const { GENERAL, WOOCOMMERCE } = SETTINGS_TABS;
-
-  const handleTabClick = (tab) => {
-    dispatch(ACTION_CREATORS.setActiveSettingsTab(tab));
-  };
+const SettingsTab = ({ sections }) => {
+  const titleId = useId();
 
   return (
     <div className='jfpContent-wrapper--settings-panel'>
       <div className='jfpContent-wrapper--settings-panel-title'>
-        <h2 className='jfpContent-wrapper--settings-panel-title-content' aria-hidden='true'>{ALL_TEXTS.SETTINGS}</h2>
+        <h2 id={titleId} className='jfpContent-wrapper--settings-panel-title-content'>{ALL_TEXTS.SETTINGS}</h2>
       </div>
-      <ul role='tablist' aria-label='Plugin Settings'>
-        <li className='jfpContent-wrapper--settings-panel-btn'>
-          <Button
-            colorStyle='secondary'
-            variant='ghost'
-            fullWidth
-            role='tab'
-            className={cx({ isActive: activeSettingsTab === GENERAL })}
-            onClick={() => handleTabClick(GENERAL)}
-          >
-            {ALL_TEXTS.GENERAL}
-          </Button>
-        </li>
-        {/* <li className='jfpContent-wrapper--settings-panel-btn'>
-          <Button
-            colorStyle='secondary'
-            variant='ghost'
-            fullWidth
-            role='tab'
-            className={cx({ isActive: activeSettingsTab === AGENT_SKILLS })}
-            onClick={() => handleTabClick(AGENT_SKILLS)}
-          >
-            {ALL_TEXTS.AGENT_SKILLS}
-          </Button>
-        </li> */}
-        <li className='jfpContent-wrapper--settings-panel-btn'>
-          <Button
-            colorStyle='secondary'
-            variant='ghost'
-            fullWidth
-            role='tab'
-            className={cx({ isActive: activeSettingsTab === WOOCOMMERCE })}
-            onClick={() => handleTabClick(WOOCOMMERCE)}
-          >
-            {ALL_TEXTS.WOO_COMMERCE}
-          </Button>
-        </li>
-        {/* <li className='jfpContent-wrapper--settings-panel-btn'>
-          <Button
-            colorStyle='secondary'
-            variant='ghost'
-            fullWidth
-            role='tab'
-            className={cx({ isActive: activeSettingsTab === UPGRADE_PLAN })}
-            onClick={() => handleTabClick(UPGRADE_PLAN)}
-          >
-            {ALL_TEXTS.UPGRADE_PLAN}
-          </Button>
-        </li> */}
-      </ul>
+      <TabList as='ul' aria-labelledby={titleId}>
+        {sections.map(({ id, label }) => (
+          <li key={id} role='presentation' className='jfpContent-wrapper--settings-panel-btn'>
+            <Tab as={SettingsTabButton}>
+              {label}
+            </Tab>
+          </li>
+        ))}
+      </TabList>
     </div>
-
   );
+};
+
+SettingsTab.propTypes = {
+  sections: arrayOf(shape({ id: string.isRequired, label: string.isRequired })).isRequired
 };
 
 export default SettingsTab;

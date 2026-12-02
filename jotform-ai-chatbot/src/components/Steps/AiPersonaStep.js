@@ -104,11 +104,13 @@ const AiPersonaStep = () => {
         {/* agent name */}
         <div className='jfpContent-wrapper--ai-persona-title'>
           <div>
-            <h3>{ALL_TEXTS.AGENT_NAME}</h3>
-            <p>{ALL_TEXTS.GIVE_A_NAME_TO_YOUR_AGENT_THAT_WILL_BE_DISPLAYED_IN_THE_CONVERSATION}</p>
+            <h3 id='jaic-agent-name-label'>{ALL_TEXTS.AGENT_NAME}</h3>
+            <p id='jaic-agent-name-hint'>{ALL_TEXTS.GIVE_A_NAME_TO_YOUR_AGENT_THAT_WILL_BE_DISPLAYED_IN_THE_CONVERSATION}</p>
           </div>
           <Input
             type='text'
+            aria-labelledby='jaic-agent-name-label'
+            aria-describedby='jaic-agent-name-hint'
             value={agentNameDraft ?? agentName ?? ''}
             onChange={e => handleNameChange(e.target.value)}
           />
@@ -117,11 +119,13 @@ const AiPersonaStep = () => {
         {/* agent role */}
         <div className='jfpContent-wrapper--ai-persona-title'>
           <div>
-            <h3>{ALL_TEXTS.AGENT_ROLE}</h3>
-            <p>{ALL_TEXTS.DESCRIPTION_YOUR_AGENTS_JOB_TITLE}</p>
+            <h3 id='jaic-agent-role-label'>{ALL_TEXTS.AGENT_ROLE}</h3>
+            <p id='jaic-agent-role-hint'>{ALL_TEXTS.DESCRIPTION_YOUR_AGENTS_JOB_TITLE}</p>
           </div>
           <Input
             type='text'
+            aria-labelledby='jaic-agent-role-label'
+            aria-describedby='jaic-agent-role-hint'
             value={agentRoleDraft ?? agentRole ?? ''}
             onChange={e => handleAgentRoleChange(e.target.value)}
           />
@@ -187,13 +191,19 @@ const AiPersonaStep = () => {
           <div className='jfpContent-wrapper--ai-persona-title'>
             <div className='jfpContent-wrapper--ai-persona-greeting'>
               <div>
-                <h3>{ALL_TEXTS.GREETING_MESSAGE}</h3>
-                <p>{ALL_TEXTS.SHOW_A_MESSAGE_TO_GREET_USERS}</p>
+                <h3 id='jaic-greeting-label'>{ALL_TEXTS.GREETING_MESSAGE}</h3>
+                <p id='jaic-greeting-hint'>{ALL_TEXTS.SHOW_A_MESSAGE_TO_GREET_USERS}</p>
               </div>
-              <Toggle checked={greetingBool} onChange={() => handleChangeGreeting(!greetingBool)} />
+              <Toggle
+                ariaLabel={ALL_TEXTS.GREETING_MESSAGE}
+                describedBy='jaic-greeting-hint'
+                checked={greetingBool}
+                onChange={() => handleChangeGreeting(!greetingBool)}
+              />
             </div>
             <Input
               maxLength={80}
+              aria-labelledby='jaic-greeting-label'
               value={greetingMessage}
               placeholder={ALL_TEXTS.HOW_CAN_I_HELP_YOU}
               onChange={e => handleChangeGreetingText(e.target.value)}
@@ -206,12 +216,15 @@ const AiPersonaStep = () => {
         {/* agent chattiness */}
         <div className='jfpContent-wrapper--ai-persona-title'>
           <div>
-            <h3>{ALL_TEXTS.CHATTINESS}</h3>
-            <p>{ALL_TEXTS.SPECIFY_THE_DESIRED_LEVEL_OF_DETAIL_IN_THE_AGENTS_RESPONSES}</p>
+            <h3 id='jaic-chattiness-label'>{ALL_TEXTS.CHATTINESS}</h3>
+            <p id='jaic-chattiness-hint'>{ALL_TEXTS.SPECIFY_THE_DESIRED_LEVEL_OF_DETAIL_IN_THE_AGENTS_RESPONSES}</p>
           </div>
           <input
             className='chattiness-slider'
             type='range'
+            aria-labelledby='jaic-chattiness-label'
+            aria-describedby='jaic-chattiness-hint'
+            aria-valuetext={CHATTINESS_LEVELS[Number(agentChattiness) - 1]?.title}
             min='1'
             max={CHATTINESS_LEVELS.length}
             value={agentChattiness}

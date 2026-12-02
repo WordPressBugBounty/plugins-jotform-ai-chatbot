@@ -11,10 +11,8 @@ const Footer = ({ platformDomain, platformPluginVersion }) => {
   const domainQuery = `?domain=${platformDomain}&plugin_version=${platformPluginVersion}`;
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
 
-  const handleHowToUseClick = e => {
-    e.preventDefault();
+  const handleHowToUseClick = () => {
     saveInstallment('howToUseJotformAiChatbotButton');
-    window.open(e.target.href, '_blank');
   };
 
   const handleGetSupportClick = () => {
@@ -31,14 +29,14 @@ const Footer = ({ platformDomain, platformPluginVersion }) => {
   };
 
   return (
-    <footer className='chatbot-footer'>
+    <div className='chatbot-footer'>
       <a
         className='how-to-use-link'
         href='https://link.jotform.com/NTVCqmVoHv'
         target='_blank'
         rel='noreferrer'
         onClick={handleHowToUseClick}
-        aria-label='How to use Jotform AI Chatbot? (opens in new tab)'
+        aria-label={`${ALL_TEXTS.HOW_TO_USE_JOTFORM_AI_CHATBOT} ${ALL_TEXTS.OPENS_IN_NEW_TAB}`}
       >
         {ALL_TEXTS.HOW_TO_USE_JOTFORM_AI_CHATBOT}
       </a>
@@ -55,7 +53,7 @@ const Footer = ({ platformDomain, platformPluginVersion }) => {
         onCloseClick={() => setIsSupportModalOpen(false)}
         onGotoSupportPageClick={handleGoToSupportPageClick}
       />
-    </footer>
+    </div>
   );
 };
 

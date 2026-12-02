@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useState } from 'react';
 import get from 'lodash/get';
 import isEmpty from 'lodash/isEmpty';
 import { func, object, string } from 'prop-types';
@@ -18,55 +18,35 @@ const MaterialEditor = ({
   editingMaterialID,
   editingMaterial
 }) => {
+  const errorId = useId();
   const [errorMsg, setErrorMsg] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const editorType = materialType || editingMaterial?.type;
 
-  useEffect(() => {
-    let timeout;
-    if (errorMsg) {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => {
-        setErrorMsg('');
-      }, 5000);
-    }
-  }, [errorMsg]);
-
   if (!editorType) return null;
 
-  const _handleAdd = payload => {
-    setIsSaving(true);
-    // wrapped in promise to avoid checking wether it returns a promise or not
-    Promise.resolve(
-      handleAdd?.(payload)
-    )
-      .then(onSaved)
-      .catch(() => { setErrorMsg(ALL_TEXTS.AN_ERROR_OCCURED); })
-      .finally(() => { setIsSaving(false); });
-  };
-
-  const _handleEdit = payload => {
+  const handleSave = async payload => {
+    if (isSaving) return;
+    setErrorMsg('');
     const { status, type, ...payloadData } = payload;
-    if (isEmpty(payloadData)) {
-      return onSaved();
-    }
-
-    setIsSaving(true);
-    // wrapped in promise to avoid checking wether it returns a promise or not
-    Promise.resolve(
-      handleEdit?.(editingMaterialID, payload)
-    )
-      .then(onSaved)
-      .catch(() => { setErrorMsg(ALL_TEXTS.AN_ERROR_OCCURED); })
-      .finally(() => { setIsSaving(false); });
-  };
-
-  const handleSave = payload => {
-    if (editingMaterialID) {
-      _handleEdit(payload);
+    if (editingMaterialID && isEmpty(payloadData)) {
+      onSaved();
       return;
     }
-    _handleAdd(payload);
+
+    setIsSaving(true);
+    try {
+      const result = editingMaterialID ? await handleEdit(editingMaterialID, payload) : await handleAdd(payload);
+      if (result === null) {
+        setErrorMsg(ALL_TEXTS.AN_ERROR_OCCURED);
+      } else {
+        onSaved();
+      }
+    } catch {
+      setErrorMsg(ALL_TEXTS.AN_ERROR_OCCURED);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const TRAIN_COMPONENTS = {
@@ -76,7 +56,7 @@ const MaterialEditor = ({
     URL: {
       component: <URLInput
         {...{
-          setErrorMsg, isLoading: isSaving, handleSave, editingMaterial
+          setErrorMsg, errorId, isLoading: isSaving, handleSave, editingMaterial
         }}
       />
     },
@@ -86,7 +66,7 @@ const MaterialEditor = ({
     DOCUMENT: {
       component: <UploadDocument
         {...{
-          isLoading: isSaving, handleSave, setErrorMsg, editingMaterial
+          isLoading: isSaving, handleSave, setErrorMsg, errorId, editingMaterial
         }}
       />
     }
@@ -97,9 +77,9 @@ const MaterialEditor = ({
   return (
     <div className='jfMaterialEditor'>
       {component}
-      {!!errorMsg && (
-        <p className='jfMaterialEditor--error-message'>{errorMsg}</p>
-      )}
+      <p id={errorId} role='alert' className={errorMsg ? 'jfMaterialEditor--error-message' : 'sr-only'}>
+        {errorMsg}
+      </p>
     </div>
   );
 };

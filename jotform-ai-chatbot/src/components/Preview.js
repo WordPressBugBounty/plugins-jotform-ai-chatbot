@@ -1,4 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, {
+  useEffect, useId, useMemo, useRef, useState
+} from 'react';
 
 import introVideo from '../assets/videos/intro.mp4';
 import {
@@ -7,12 +9,17 @@ import {
 import { useWizard } from '../hooks';
 import { initAgent } from '../utils';
 import {
-  disposePreviewSession, getPreviewDesign, getPreviewTheme, listenForPreviewReady, updatePreviewSession
+  bindPreviewKeyboard, disposePreviewSession, getPreviewDesign, getPreviewTheme, listenForPreviewReady, updatePreviewSession
 } from '../utils/previewEmbed';
 
 const Preview = () => {
   const { state } = useWizard();
   const preview = useRef(null);
+  const intro = useRef(null);
+  const previewRoot = useRef(null);
+  const introDescriptionId = useId();
+  const [isIntroPlaying, setIsIntroPlaying] = useState(false);
+  const reducedMotion = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)'), []);
 
   const {
     step,
@@ -37,8 +44,23 @@ const Preview = () => {
     greeting, greetingMessage, pulse, position, autoOpenChatIn, layout
   } = customizations;
 
+  useEffect(() => {
+    if (showPreview || !reducedMotion) return undefined;
+
+    const pauseForReducedMotion = ({ matches }) => {
+      if (matches && intro.current && !intro.current.paused) intro.current.pause();
+    };
+    pauseForReducedMotion(reducedMotion);
+    reducedMotion.addEventListener?.('change', pauseForReducedMotion);
+    return () => reducedMotion.removeEventListener?.('change', pauseForReducedMotion);
+  }, [showPreview, reducedMotion]);
+
   useEffect(() => () => disposePreviewSession(preview.current), []);
   useEffect(() => listenForPreviewReady(() => preview.current), []);
+  useEffect(() => {
+    if (!showPreview) return undefined;
+    return bindPreviewKeyboard(previewRoot.current, ALL_TEXTS.OPEN_CHATBOT_PREVIEW);
+  }, [showPreview]);
 
   useEffect(() => {
     if (!showPreview || !previewAgentId) {
@@ -107,23 +129,47 @@ const Preview = () => {
     themeName
   ]);
 
+  const toggleIntroPlayback = () => {
+    const video = intro.current;
+    if (video.paused) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  };
+
+  const playbackLabel = isIntroPlaying ? ALL_TEXTS.PAUSE_ANIMATION : ALL_TEXTS.PLAY_ANIMATION;
+
   return (
     <>
       {!showPreview ? (
         <div className='introduction'>
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            src={introVideo}
-            title={ALL_TEXTS.ANIMATION_TITLE}
-          />
+          <button
+            type='button'
+            className='introduction--playback'
+            aria-label={playbackLabel}
+            aria-describedby={introDescriptionId}
+            title={playbackLabel}
+            onClick={toggleIntroPlayback}
+          >
+            <video
+              ref={intro}
+              autoPlay={!reducedMotion?.matches}
+              loop
+              muted
+              playsInline
+              src={introVideo}
+              aria-hidden='true'
+              onPlay={() => setIsIntroPlaying(true)}
+              onPause={() => setIsIntroPlaying(false)}
+            />
+          </button>
+          <p id={introDescriptionId} className='sr-only'>{ALL_TEXTS.ANIMATION_DESCRIPTION}</p>
         </div>
       ) : (
         <div className='agent-preview'>
           <div className='agent-preview-bg' />
-          <div id='agent-preview-root' data-layout={layout} />
+          <div id='agent-preview-root' data-layout={layout} ref={previewRoot} />
         </div>
       )}
     </>

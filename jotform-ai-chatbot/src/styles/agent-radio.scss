@@ -43,7 +43,7 @@
       }
       &:focus {
         border-color: var(--jfv-blue-500);
-        outline-color: var(--jfv-blue-200);
+        outline-color: var(--jfv-blue-600);
       }
       &:not(:disabled):hover {
         border-color: var(--jfv-blue-500);
@@ -84,12 +84,14 @@
     width: 100%;
   }
   &--label {
+    display: block;
     font-size: 16px;
     line-height: 24px;
     font-weight: 500;
     color: var(--jfv-navy-700);
   }
   &--description {
+    display: block;
     font-size: 14px;
     line-height: 20px;
     color: var(--jfv-navy-300);

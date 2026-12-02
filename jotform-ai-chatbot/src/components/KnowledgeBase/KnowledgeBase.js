@@ -22,10 +22,11 @@ const OVERVIEW_HEADER = {
 const KnowledgeBase = ({
   materials, isLoadingMaterials, handleAdd, handleEdit, handleDelete
 }) => {
-  const [{ filter, editor }, setNavigation] = useState({ filter: 'ALL', editor: null });
+  const [{ filter, editor, shouldFocus }, setNavigation] = useState({ filter: 'ALL', editor: null });
   const [searchText, setSearchText] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const headingRef = useRef(null);
-  const focusHeading = useRef(false);
+  const removingId = useRef(null);
   const isUnanswered = filter === 'QA_ACTION_REQUIRED';
   const sourceType = isUnanswered ? 'QA' : filter;
   const isOverview = filter === 'ALL' && !searchText.trim();
@@ -33,34 +34,47 @@ const KnowledgeBase = ({
   const header = TRAIN_TYPES[editor?.type ?? sourceType] ?? OVERVIEW_HEADER;
 
   useEffect(() => {
-    if (focusHeading.current) {
-      headingRef.current?.focus();
-      focusHeading.current = false;
+    if (shouldFocus) headingRef.current?.focus();
+  }, [filter, editor, shouldFocus]);
+
+  useEffect(() => {
+    if (!removingId.current || materials.some(material => material.uuid === removingId.current)) return;
+    removingId.current = null;
+    if (document.activeElement === document.body) headingRef.current?.focus();
+  }, [materials]);
+
+  const removeMaterial = async id => {
+    removingId.current = id;
+    setDeleteError('');
+    try {
+      const result = await handleDelete?.(id);
+      if (result !== null && result !== false) return;
+    } catch {
+      // Keep the error visible if the removal fails.
     }
-  }, [filter, editor]);
+    if (removingId.current === id) removingId.current = null;
+    setDeleteError(ALL_TEXTS.AN_ERROR_OCCURED);
+  };
 
   const openEditor = (type, id) => {
-    focusHeading.current = true;
-    setNavigation({ filter, editor: { type, id } });
+    setNavigation({ filter, editor: { type, id }, shouldFocus: true });
   };
 
   const openSource = (type, hasEntries) => {
     if (hasEntries) {
-      focusHeading.current = true;
-      setNavigation({ filter: type, editor: null });
+      setNavigation({ filter: type, editor: null, shouldFocus: true });
     } else {
       openEditor(type);
     }
   };
 
   const handleBack = () => {
-    focusHeading.current = true;
     if (editor) {
-      setNavigation({ filter, editor: null });
+      setNavigation({ filter, editor: null, shouldFocus: true });
       return;
     }
     setSearchText('');
-    setNavigation({ filter: 'ALL', editor: null });
+    setNavigation({ filter: 'ALL', editor: null, shouldFocus: true });
   };
 
   const handleSaved = () => {
@@ -68,7 +82,8 @@ const KnowledgeBase = ({
       if (current.editor !== editor) return current;
       return {
         filter: current.filter === 'ALL' && !editor.id ? editor.type : current.filter,
-        editor: null
+        editor: null,
+        shouldFocus: true
       };
     });
   };
@@ -117,6 +132,9 @@ const KnowledgeBase = ({
           {!isLoadingMaterials && isOverview && (
             <MaterialSelection materials={materials} onSelect={openSource} />
           )}
+          <p role='alert' className={deleteError ? 'jfMaterialEditor--error-message' : 'sr-only'}>
+            {deleteError}
+          </p>
           {!isLoadingMaterials && !isOverview && (
             <MaterialList
               materials={materials}
@@ -124,7 +142,7 @@ const KnowledgeBase = ({
               materialStatusFilter={isUnanswered ? 'ACTION_REQUIRED' : ''}
               searchText={searchText}
               onEditClick={(id, type) => openEditor(type, id)}
-              onDeleteClick={handleDelete}
+              onDeleteClick={removeMaterial}
             />
           )}
         </>

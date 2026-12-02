@@ -1,4 +1,7 @@
+@use "mixins";
+
 .jfButton {
+  --jf-button-text: var(--jfv-white);
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -6,20 +9,33 @@
   font-weight: 500;
   outline: 2px solid transparent;
   outline-offset: 0;
-  transition: all 0.3s;
-  color: var(--jfv-white);
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  color: var(--jf-button-text);
   border: 0;
   cursor: pointer;
   text-decoration: none;
   position: relative;
   &:hover,
   &:focus {
-    color: var(--jfv-white);
+    color: var(--jf-button-text);
   }
+  &:focus-visible {
+    outline-color: var(--jfv-blue-600);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--jfv-white);
+  }
+  &:has(> .jfButton--icon):not(:has(> .jfButton--text)) {
+    @include mixins.icon-button-focus;
+
+    &.jfButton--ghost:focus-visible {
+      background-color: var(--jfv-navy-25);
+    }
+  }
+
   &:not(.jfButton--rounded) {
     border-radius: 4px;
   }
-  &:disabled {
+  &:disabled, &[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: 0.4;
     pointer-events: none;
@@ -150,30 +166,21 @@
   // Colors
   &--error {
     background: var(--jfv-red-400);
-    &:focus {
-      outline-color: var(--jfv-red-500);
-    }
     &:hover {
       background: var(--jfv-red-600);
     }
     &.jfButton--ghost {
       border: 0;
       background: transparent;
-      color: var(--jfv-red-400);
-      &:focus {
-        outline-color: var(--jfv-red-300);
-      }
+      --jf-button-text: var(--jfv-red-500);
       &:hover {
         background: var(--jfv-red-100);
       }
     }
     &.jfButton--outline {
       background: transparent;
-      color: var(--jfv-red-400);
+      --jf-button-text: var(--jfv-red-500);
       border: 1px solid var(--jfv-red-400);
-      &:focus {
-        outline-color: var(--jfv-red-300);
-      }
       &:hover {
         background: var(--jfv-red-100);
       }
@@ -181,61 +188,43 @@
   }
   &--primary {
     background: var(--jfv-blue-500);
-    &:focus {
-      outline-color: var(--jfv-blue-200);
-    }
     &:hover {
       background: var(--jfv-blue-600);
     }
     &.jfButton--ghost {
       border: 0;
       background: transparent;
-      color: var(--jfv-blue-500);
-      &:focus {
-        outline-color: var(--jfv-blue-200);
-      }
+      --jf-button-text: var(--jfv-blue-600);
       &:hover {
         background: var(--jfv-blue-100);
       }
     }
     &.jfButton--outline {
       background: transparent;
-      color: var(--jfv-blue-500);
+      --jf-button-text: var(--jfv-blue-600);
       border: 1px solid var(--jfv-blue-500);
-      &:focus {
-        outline-color: var(--jfv-blue-200);
-      }
       &:hover {
         background: var(--jfv-blue-100);
       }
     }
   }
   &--success {
-    background: var(--jfv-green-500);
-    &:focus {
-      outline-color: var(--jfv-green-300);
-    }
+    background: var(--jfv-green-700);
     &:hover {
-      background: var(--jfv-green-600);
+      background: color-mix(in srgb, var(--jfv-green-700) 90%, var(--jfv-black));
     }
     &.jfButton--ghost {
       border: 0;
       background: transparent;
-      color: var(--jfv-green-600);
-      &:focus {
-        outline-color: var(--jfv-green-300);
-      }
+      --jf-button-text: var(--jfv-green-700);
       &:hover {
         background: var(--jfv-green-100);
       }
     }
     &.jfButton--outline {
       background: transparent;
-      color: var(--jfv-green-600);
-      border: 1px solid var(--jfv-green-500);
-      &:focus {
-        outline-color: var(--jfv-green-300);
-      }
+      --jf-button-text: var(--jfv-green-700);
+      border: 1px solid var(--jfv-green-700);
       &:hover {
         background: var(--jfv-green-100);
       }
@@ -243,130 +232,88 @@
   }
   &--teams {
     background: var(--jfv-teams-default);
-    &:focus {
-      outline-color: var(--jfv-teams-dark);
-    }
     &:hover {
       background: var(--jfv-teams-light);
     }
   }
   &--pdf {
     background: var(--jfv-pdf-default);
-    &:focus {
-      outline-color: var(--jfv-pdf-dark);
-    }
     &:hover {
       background: var(--jfv-pdf-light);
     }
   }
   &--apps {
     background: var(--jfv-apps-default);
-    &:focus {
-      outline-color: var(--jfv-apps-dark);
-    }
     &:hover {
       background: var(--jfv-apps-light);
     }
   }
   &--reports {
     background: var(--jfv-reports-default);
-    &:focus {
-      outline-color: var(--jfv-reports-dark);
-    }
     &:hover {
       background: var(--jfv-reports-light);
     }
   }
   &--forms {
     background: var(--jfv-forms-default);
-    &:focus {
-      outline-color: var(--jfv-forms-dark);
-    }
     &:hover {
       background: var(--jfv-forms-light);
     }
   }
   &--sign {
     background: var(--jfv-sign-default);
-    &:focus {
-      outline-color: var(--jfv-sign-dark);
-    }
     &:hover {
       background: var(--jfv-sign-light);
     }
   }
   &--tables {
     background: var(--jfv-tables-default);
-    &:focus {
-      outline-color: var(--jfv-tables-dark);
-    }
     &:hover {
       background: var(--jfv-tables-light);
     }
   }
   &--inbox {
     background: var(--jfv-inbox-default);
-    &:focus {
-      outline-color: var(--jfv-inbox-dark);
-    }
     &:hover {
       background: var(--jfv-inbox-light);
     }
   }
   &--approvals {
     background: var(--jfv-approvals-default);
-    &:focus {
-      outline-color: var(--jfv-approvals-dark);
-    }
     &:hover {
       background: var(--jfv-approvals-light);
     }
   }
   &--analytics {
     background: var(--jfv-analytics-default);
-    &:focus {
-      outline-color: var(--jfv-analytics-dark);
-    }
     &:hover {
       background: var(--jfv-analytics-light);
     }
   }
   &--pages {
     background: var(--jfv-pages-default);
-    &:focus {
-      outline-color: var(--jfv-pages-dark);
-    }
     &:hover {
       background: var(--jfv-pages-light);
     }
   }
   &--secondary {
     background: var(--jfv-navy-75);
-    color: var(--jfv-navy-500);
-    &:focus {
-      outline-color: var(--jfv-navy-50);
-    }
+    --jf-button-text: var(--jfv-navy-500);
     &:hover {
       background: var(--jfv-navy-100);
     }
     &.jfButton--ghost {
       border: 0;
       background: transparent;
-      color: var(--jfv-navy-500);
-      &:focus {
-        outline-color: var(--jfv-navy-50);
-      }
+      --jf-button-text: var(--jfv-navy-500);
       &:hover {
         background: var(--jfv-navy-25);
       }
     }
     &.jfButton--outline {
       background: transparent;
-      color: var(--jfv-navy-500);
+      --jf-button-text: var(--jfv-navy-500);
       border: 1px solid var(--jfv-navy-100);
-      &:focus {
-        outline-color: var(--jfv-navy-50);
-      }
       &:hover {
         background: #e8e8f2;
       }
@@ -374,30 +321,21 @@
   }
   &--neutral {
     background: var(--jfv-gray-500);
-    &:focus {
-      outline-color: var(--jfv-gray-300);
-    }
     &:hover {
       background: var(--jfv-gray-700);
     }
     &.jfButton--ghost {
       border: 0;
       background: transparent;
-      color: var(--jfv-navy-500);
-      &:focus {
-        outline-color: var(--jfv-gray-300);
-      }
+      --jf-button-text: var(--jfv-navy-500);
       &:hover {
         background: var(--jfv-navy-25);
       }
     }
     &.jfButton--outline {
       background: transparent;
-      color: var(--jfv-navy-500);
+      --jf-button-text: var(--jfv-navy-500);
       border: 1px solid var(--jfv-gray-600);
-      &:focus {
-        outline-color: var(--jfv-gray-300);
-      }
       &:hover {
         background: var(--jfv-navy-25);
       }
@@ -412,11 +350,14 @@
       top: 0;
       bottom: 0;
       left: 0;
-      animation: animPulse 2s infinite;
+      animation: animPulse 2s 2;
       pointer-events: none;
       border-radius: inherit;
       opacity: 0;
       outline: 0 solid #0075e3;
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
     }
     &:after {
       animation-delay: 0.54s;

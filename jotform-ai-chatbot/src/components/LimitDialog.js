@@ -6,7 +6,7 @@ import { ALL_TEXTS } from '../constants';
 import { awaitFor } from '../utils';
 import Button from './UI/Button';
 import { IconInfoSquareFilled } from './UI/Icon';
-import Modal from './UI/Modal';
+import Modal, { ModalDescription, ModalTitle } from './UI/Modal';
 
 const LimitDialog = ({
   providerUrl,
@@ -28,19 +28,18 @@ const LimitDialog = ({
     <Modal
       open
       onClose={onCloseClick}
-      ariaLabel={ALL_TEXTS.YOU_HAVE_REACHED_YOUR_LIMIT}
       size='small'
     >
       <div className='jfModal--title'>
         <div className='jfModal--title-icon jfModal--title-icon-error' aria-hidden='true'>
           <IconInfoSquareFilled />
         </div>
-        <h3>
+        <ModalTitle as='h3'>
           {ALL_TEXTS.YOU_HAVE_REACHED_YOUR_LIMIT}
-        </h3>
-        <p>
+        </ModalTitle>
+        <ModalDescription>
           {ALL_TEXTS.DELETE_EXISTING_AGENT}
-        </p>
+        </ModalDescription>
       </div>
       <div className='jfModal--actions'>
         <Button

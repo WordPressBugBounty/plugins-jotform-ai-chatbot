@@ -1,4 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  Fragment, useEffect, useRef, useState
+} from 'react';
+import {
+  TabGroup, TabPanel, TabPanels
+} from '@headlessui/react';
 import isEmpty from 'lodash/isEmpty';
 
 import { saveInstallment } from '../../api';
@@ -10,7 +15,7 @@ import { isMobile, toCamelCase } from '../../utils';
 import PromptSuggestion from '../PromptSuggestion';
 import AgentRadio from '../UI/AgentRadio';
 import Button from '../UI/Button';
-import Tab from '../UI/Tab';
+import Tab, { TabList } from '../UI/Tab';
 import Textarea from '../UI/Textarea';
 import UnauthorizedUserError from '../UnauthorizedUserError';
 
@@ -37,7 +42,9 @@ const UseCaseStep = () => {
     }
   } = state;
 
-  const [tab, setTab] = useState('create');
+  const [selectedTab, setSelectedTab] = useState('create');
+  const hasExistingAgents = !isEmpty(existingAgents);
+  const tab = hasExistingAgents ? selectedTab : 'create';
   const [selectedAgent, setSelectedAgent] = useState('');
   const [selectedPrompt, setSelectedPrompt] = useState(null);
   const appendLockRef = useRef(0);
@@ -131,110 +138,109 @@ const UseCaseStep = () => {
     saveInstallment('promptSuggestionButton');
   };
 
+  const handleTabChange = (index) => {
+    setSelectedTab(index === 0 ? 'create' : 'select');
+    saveInstallment(index === 0 ? 'useCaseStep_describeTab' : 'useCaseStep_selectFromAgentsTab');
+  };
+
+  const unauthorizedMessage = showUnauthorizedUserError && <UnauthorizedUserError />;
+  const describeContent = (
+    <>
+      <div className='jfpContent-wrapper--customization-title'>
+        <h3 id='describeAgentTitle'>{ALL_TEXTS.DESCRIBE_THE_AGENT_YOU_WANT_TO_CREATE}</h3>
+      </div>
+      <div className='jfpContent-wrapper--input'>
+        <label
+          htmlFor='promptArea'
+          id='promptLabel'
+          className={`jfpContent-wrapper--input-label ${!isEmpty(prompt) ? 'hidden' : ''}`}
+        >
+          {ALL_TEXTS.EXAMPLE_PROVIDE_CUSTOMER_SUPPORT_BY_ANSWERING_FAQS_AND_GUIDING_USERS_THROUGH}
+        </label>
+        <Textarea
+          id='promptArea'
+          ref={textareaRef}
+          style={{ height: '120px' }}
+          onChange={(e => handlePromptChange(e.target.value))}
+          value={prompt}
+          aria-labelledby='describeAgentTitle'
+        />
+        {!isEnterprise && (
+          <PromptSuggestion
+            ref={textareaRef}
+            inputValue={prompt}
+            onSelect={handleSelect}
+          />
+        )}
+      </div>
+      <div className='jfpContent-wrapper--buttons' role='region' aria-label='Select one of the prompt examples'>
+        {PROMPTS.map(data => (
+          <Button
+            rounded
+            size='small'
+            colorStyle='secondary'
+            variant='filled'
+            onClick={() => handlePromptButtonClick(data)}
+            aria-label={`${data.buttonText} Example`}
+            aria-pressed={selectedPrompt === data}
+          >
+            {data.buttonText}
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+  const agentOptions = hasExistingAgents && (
+    <fieldset className='jfpContent-wrapper--select-agent' tabIndex={-1}>
+      <legend className='sr-only'>{ALL_TEXTS.SELECT_FROM_AGENTS}</legend>
+      {existingAgents.map(agent => (
+        <AgentRadio
+          key={agent.id}
+          name='selectedAgent'
+          value={agent.uuid}
+          checked={agent.uuid === selectedAgent}
+          onChange={() => setSelectedAgent(agent.uuid)}
+          avatarImage={agent.avatarIconLink}
+          label={agent.title}
+          description={getAgentDescription(agent)}
+        />
+      ))}
+    </fieldset>
+  );
+
   return (
     <>
       <div className='jfpContent-wrapper--title'>
         <h2 id='setupYourAIChatbot'>{ALL_TEXTS.SETUP_YOUR_AI_CHATBOT}</h2>
         <p>{ALL_TEXTS.USE_TEMPLATE_READY_OR_START_FROM_SCRATCH}</p>
       </div>
-      {!isEmpty(existingAgents) && (
-        <div className='jfpContent-wrapper--tabs' role='tablist' aria-labelledby='setupYourAIChatbot'>
-          <div
-            className='jfpContent-wrapper--tabs-toggle-active'
-            style={{
-              transform: tab === 'create'
-                ? 'translateX(0%) translateY(-50%)'
-                : 'translateX(100%) translateY(-50%)'
-            }}
-            aria-hidden='true'
-          />
-          <Tab
-            label={ALL_TEXTS.DESCRIBE}
-            isActive={tab === 'create'}
-            ariaSelected={tab === 'create'}
-            onClick={() => {
-              setTab('create');
-              saveInstallment('useCaseStep_describeTab');
-            }}
-          />
-          <Tab
-            id='selectFromAgentsTitle'
-            label={ALL_TEXTS.SELECT_FROM_AGENTS}
-            isActive={tab === 'select'}
-            ariaSelected={tab === 'select'}
-            onClick={() => {
-              setTab('select');
-              saveInstallment('useCaseStep_selectFromAgentsTab');
-            }}
-          />
+      {hasExistingAgents ? (
+        <TabGroup as={Fragment} selectedIndex={tab === 'create' ? 0 : 1} onChange={handleTabChange} manual>
+          <TabList className='jfpContent-wrapper--tabs' aria-labelledby='setupYourAIChatbot'>
+            <div
+              className='jfpContent-wrapper--tabs-toggle-active'
+              style={{
+                transform: tab === 'create'
+                  ? 'translateX(0%) translateY(-50%)'
+                  : 'translateX(100%) translateY(-50%)'
+              }}
+              aria-hidden='true'
+            />
+            <Tab className='tab-button'>{ALL_TEXTS.DESCRIBE}</Tab>
+            <Tab className='tab-button'>{ALL_TEXTS.SELECT_FROM_AGENTS}</Tab>
+          </TabList>
+          <TabPanels className='jfpContent-wrapper--use-cases'>
+            <TabPanel tabIndex={-1}>{describeContent}</TabPanel>
+            <TabPanel tabIndex={-1}>{agentOptions}</TabPanel>
+            {unauthorizedMessage}
+          </TabPanels>
+        </TabGroup>
+      ) : (
+        <div className='jfpContent-wrapper--use-cases'>
+          {describeContent}
+          {unauthorizedMessage}
         </div>
       )}
-      <div className='jfpContent-wrapper--use-cases'>
-        {tab === 'create' && (
-          <>
-            <div className='jfpContent-wrapper--customization-title'>
-              <h3 id='describeAgentTitle'>{ALL_TEXTS.DESCRIBE_THE_AGENT_YOU_WANT_TO_CREATE}</h3>
-            </div>
-            <div className='jfpContent-wrapper--input'>
-              <label
-                htmlFor='promptArea'
-                id='promptLabel'
-                className={`jfpContent-wrapper--input-label ${!isEmpty(prompt) ? 'hidden' : ''}`}
-              >
-                {ALL_TEXTS.EXAMPLE_PROVIDE_CUSTOMER_SUPPORT_BY_ANSWERING_FAQS_AND_GUIDING_USERS_THROUGH}
-              </label>
-              <Textarea
-                id='promptArea'
-                ref={textareaRef}
-                style={{ height: '120px' }}
-                onChange={(e => handlePromptChange(e.target.value))}
-                value={prompt}
-                aria-labelledby='describeAgentTitle'
-              />
-              {!isEnterprise && (
-                <PromptSuggestion
-                  ref={textareaRef}
-                  inputValue={prompt}
-                  onSelect={handleSelect}
-                />
-              )}
-            </div>
-            <div className='jfpContent-wrapper--buttons' role='region' aria-label='Select one of the prompt examples'>
-              {PROMPTS.map(data => (
-                <Button
-                  rounded
-                  size='small'
-                  colorStyle='secondary'
-                  variant='filled'
-                  onClick={() => handlePromptButtonClick(data)}
-                  aria-label={`${data.buttonText} Example`}
-                  aria-pressed={selectedPrompt === data}
-                >
-                  {data.buttonText}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
-        {tab === 'select' && !isEmpty(existingAgents) && (
-          <ul className='jfpContent-wrapper--select-agent' role='radiogroup' aria-labelledby='selectFromAgentsTitle'>
-            {existingAgents.map(agent => (
-              <AgentRadio
-                key={agent.id}
-                name='selectedAgent'
-                value={agent.uuid}
-                checked={agent.uuid === selectedAgent}
-                aria-checked={agent.uuid === selectedAgent}
-                onChange={() => setSelectedAgent(agent.uuid)}
-                avatarImage={agent.avatarIconLink}
-                label={agent.title}
-                description={getAgentDescription(agent)}
-              />
-            ))}
-          </ul>
-        )}
-        {showUnauthorizedUserError && <UnauthorizedUserError />}
-      </div>
       <div className='jfpContent-wrapper--actions'>
         {/* use chatbot button */}
         <Button

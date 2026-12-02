@@ -42,11 +42,41 @@
       color: var(--jfv-navy-300);
     }
   }
+  .jfInput:has([aria-invalid='true']),
+  .jfTextarea-container:has([aria-invalid='true']) {
+    border-color: var(--jfv-red-500);
+  }
+  .upload-area-link {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    line-height: 24px;
+
+    &:focus-visible {
+      outline: 2px solid var(--jfv-blue-500);
+      outline-offset: 2px;
+    }
+  }
+  .answer-wrapper .answer-title {
+    color: var(--jfv-navy-700);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+  &--field-error {
+    margin: 4px 0 0;
+    color: var(--jfv-red-600);
+    font-size: 12px;
+  }
   &--error-message {
     background-color: var(--jfv-red-400);
     color: var(--jfv-white);
     font-size: 12px;
-    width: max-content;
+    width: fit-content;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     border-radius: 6px;
     padding: 4px 8px;
   }

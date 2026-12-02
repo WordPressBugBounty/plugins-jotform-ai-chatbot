@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 
 import { saveAgentId } from '../api';
-import { PLATFORMS, STEPS } from '../constants';
+import { PLATFORMS, STEPS, TAB_STEPS } from '../constants';
 import { useWizard } from '../hooks';
 import { ACTION_CREATORS, waitForRequest } from '../store';
 import {
@@ -146,7 +146,8 @@ const Wizard = props => {
     tryGetPlatformAgentOnce
   ]);
 
-  const isLoaderVisible = isSpinnerLoaderVisible || isAgentLoaderVisible;
+  const isRecoveryVisible = !!platformAgentError && !isSettingsPage();
+  const isLoaderVisible = !isRecoveryVisible && (isSpinnerLoaderVisible || isAgentLoaderVisible);
 
   const publishAgent = ({ key = 'embed' }) => waitForRequest(dispatch, ACTION_CREATORS.savePublishedEmbed(key));
 
@@ -168,6 +169,7 @@ const Wizard = props => {
   };
 
   const CurrentStep = stepMap[step];
+  const isBuilderStep = TAB_STEPS.some(({ name }) => name === step);
   const disconnectAgent = async () => {
     await waitForRequest(dispatch, ACTION_CREATORS.disconnectWebsiteAgent());
     fetchExistingAgents();
@@ -183,17 +185,27 @@ const Wizard = props => {
         && <Header publishAgent={publishAgent} unpublishAgent={unpublishAgent} />}
       <div
         data-step={step}
-        className={`jfpChatbot-container jfpChatbot-container--platformmode${isLoaderVisible ? ' wizard-loading' : ''}${platformAgentError ? ' jfpChatbot-container--connection-error' : ''}`}
+        className={`jfpChatbot-container jfpChatbot-container--platformmode${isLoaderVisible ? ' wizard-loading' : ''}${isRecoveryVisible ? ' jfpChatbot-container--connection-error' : ''}`}
       >
-        {isLoaderVisible && <LoadingStep key='loading-step' type={isAgentLoaderVisible ? 'text' : 'default'} />}
-        {!isLoaderVisible && platformAgentError && (
-          <ConnectionRecovery error={platformAgentError} onRetry={fetchAgent} onDisconnect={disconnectAgent} />
+        <LoadingStep isVisible={isLoaderVisible} type={isAgentLoaderVisible ? 'text' : 'default'} />
+        {isRecoveryVisible && (
+          <ConnectionRecovery
+            error={platformAgentError}
+            isRetrying={isInitialLoading}
+            onRetry={fetchAgent}
+            onDisconnect={disconnectAgent}
+          />
         )}
-        {!isLoaderVisible && (!platformAgentError || isSettingsPage()) && (
+        {!isLoaderVisible && !isRecoveryVisible && (
           <>
             <div className='jfpContent-wrapper' data-step={step}>
-              {![STEPS.INITIAL, STEPS.USECASE_SELECTION, STEPS.CONVERSATIONS, STEPS.SETTINGS].includes(step) && <WizardTabs />}
-              <CurrentStep {...props} unpublishAgent={unpublishAgent} />
+              {isBuilderStep ? (
+                <WizardTabs>
+                  <CurrentStep {...props} unpublishAgent={unpublishAgent} />
+                </WizardTabs>
+              ) : (
+                <CurrentStep {...props} unpublishAgent={unpublishAgent} />
+              )}
             </div>
             {![STEPS.CONVERSATIONS, STEPS.SETTINGS].includes(step) && <Preview />}
           </>

@@ -6,7 +6,7 @@ import {
   getAllAgents, getAvatars, updateAgent, updateAgentProperty
 } from '../../api';
 import {
-  getAvatarIdFromUrl, isValidJotformUrl, normalizeAvatarProps, prepareAvatarPayload, swapItem
+  getAvatarIdFromUrl, isValidJotformUrl, normalizeAvatarProps, prepareAvatarPayload
 } from '../../utils';
 import { generatePromiseActionType } from '../actionTypes';
 import { createAgentSaveQueue } from '../queueByAgent';
@@ -68,7 +68,7 @@ export const avatarReducer = (state = avatarInitialState, action = {}) => {
       const availableAvatars = state.avatars.filter(avatar => !avatar.customAvatar);
       const avatars = selectedAvatar.customAvatar
         ? [selectedAvatar, ...availableAvatars]
-        : swapItem([...state.avatars], selectedAvatar.id).filter(avatar => !avatar.customAvatar);
+        : availableAvatars;
       return { ...state, avatars, selectedAvatar };
     }
 

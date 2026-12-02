@@ -1,5 +1,7 @@
-import React, { useRef, useState } from 'react';
-import { bool, func, object } from 'prop-types';
+import React, { useId, useRef, useState } from 'react';
+import {
+  bool, func, object, string
+} from 'prop-types';
 
 import { ALL_TEXTS, TRAIN_TYPES } from '../../../constants';
 import { addHttpsPrefix, getNonValidInputs } from '../../../utils';
@@ -11,35 +13,42 @@ const URLInput = ({
   handleSave,
   isLoading,
   setErrorMsg,
+  errorId,
   editingMaterial
 }) => {
+  const formId = useId();
+  const titleId = `${formId}-title`;
+  const urlId = `${formId}-url`;
   const inputRef = useRef(null);
-  const [inputValidation, setInputValidation] = useState([]);
+  const [isInvalid, setIsInvalid] = useState(false);
   const [changedMaterialData, setChangedMaterialData] = useState({});
 
   const handleMaterialDataChange = e => {
-    const { id, value } = e.target;
-    setChangedMaterialData({ ...changedMaterialData, [id]: value });
+    const { name, value } = e.target;
+    setChangedMaterialData({ ...changedMaterialData, [name]: value });
+    if (name === 'url') {
+      setIsInvalid(false);
+      setErrorMsg('');
+    }
   };
   const isEditingMode = !!editingMaterial;
 
   const validateAndSend = () => {
-    if (inputRef.current) {
-      const inputValue = inputRef.current.value;
-      const value = addHttpsPrefix(inputValue);
-      const validationResult = getNonValidInputs(value, 'url');
-      setInputValidation(validationResult);
-      if (validationResult.length === 0) {
-        return handleSave({
-          type: 'URL',
-          ...changedMaterialData,
-          ...(isEditingMode && { status: editingMaterial?.status === 'ACTION_REQUIRED' ? 'PROCESSED' : editingMaterial?.status })
-        });
-      }
-      if (validationResult.includes('invalid-url')) {
-        setErrorMsg('Please enter a valid URL.');
-      }
+    if (isLoading) return;
+    const inputValue = inputRef.current.value.trim();
+    const url = inputValue ? addHttpsPrefix(inputValue) : '';
+    const isValid = getNonValidInputs(url, 'url').length === 0;
+    setIsInvalid(!isValid);
+    if (!isValid) {
+      setErrorMsg(inputValue ? ALL_TEXTS.INVALID_URL : ALL_TEXTS.FIELD_REQUIRED);
+      inputRef.current.focus();
+      return;
     }
+    handleSave({
+      type: 'URL',
+      ...changedMaterialData,
+      ...(isEditingMode && { status: editingMaterial?.status === 'ACTION_REQUIRED' ? 'PROCESSED' : editingMaterial?.status })
+    });
   };
 
   const handleKeyDown = e => {
@@ -54,9 +63,10 @@ const URLInput = ({
         <div className='crawl-url'>
           <div className='crawl-url-container'>
             {isEditingMode && (
-              <LabelWrapperItem heading='Title' desc='' customClass='p-0'>
+              <LabelWrapperItem heading={ALL_TEXTS.MATERIAL_TITLE} fieldId={titleId} customClass='p-0'>
                 <Input
-                  id='title'
+                  id={titleId}
+                  name='title'
                   onChange={handleMaterialDataChange}
                   defaultValue={editingMaterial?.title || TRAIN_TYPES.URL.name}
                 />
@@ -66,22 +76,26 @@ const URLInput = ({
             <LabelWrapperItem
               heading={ALL_TEXTS.ENTER_A_URL}
               desc={ALL_TEXTS.PROVIDE_A_URL_FOR_YOUR_CHATBOT_TO_ANALYZE}
+              fieldId={urlId}
             >
               <div className='crawl-url-input-container'>
                 <Input
-                  id='url'
+                  id={urlId}
+                  name='url'
+                  required
+                  aria-invalid={isInvalid || undefined}
+                  aria-describedby={[`${urlId}-description`, isInvalid && errorId].filter(Boolean).join(' ')}
                   onChange={handleMaterialDataChange}
                   className='crawl-url-input'
                   size='large'
                   placeholder='example.com'
                   onKeyDown={handleKeyDown}
-                  defaultValue={editingMaterial?.meta?.url.replace(/^https?:\/\//, '')}
+                  defaultValue={editingMaterial?.meta?.url?.replace(/^https?:\/\//, '')}
                   prefix={{
                     as: 'span',
                     text: 'https://'
                   }}
-                  type='url'
-                  colorStyle={inputValidation.includes('url') ? 'error' : 'default'}
+                  inputMode='url'
                   ref={inputRef}
                 />
               </div>
@@ -107,6 +121,7 @@ URLInput.propTypes = {
   handleSave: func.isRequired,
   isLoading: bool,
   setErrorMsg: func.isRequired,
+  errorId: string.isRequired,
   editingMaterial: object
 };
 

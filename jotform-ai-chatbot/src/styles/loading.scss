@@ -33,6 +33,10 @@
       border: 4px solid;
       border-color: transparent #343c6a transparent transparent;
       animation: spin-loader 0.7s linear infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
     }
     &.small {
       width: 32px;
@@ -77,6 +81,13 @@
   }
   &--animation {
     overflow: hidden;
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      .create-page-loading--text {
+        transition: none !important;
+      }
+    }
   }
   &--text {
     position: relative;

@@ -49,7 +49,7 @@ export const uiReducer = (state = uiInitialState, action = {}) => {
       return { ...state, tryGetPlatformAgentOnce: action.payload.tryOnce };
 
     case GET_PLATFORM_AGENT.REQUEST:
-      return { ...state, isInitialLoading: true, platformAgentError: null };
+      return { ...state, isInitialLoading: true };
 
     case GET_PLATFORM_AGENT.ERROR:
       const lookupError = action.payload.result;

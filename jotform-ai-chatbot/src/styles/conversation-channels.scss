@@ -96,9 +96,9 @@
     cursor: pointer;
     list-style: none;
 
-    &:focus:not(:focus-visible) {
-      outline: none;
-      box-shadow: none;
+    &:focus-visible {
+      outline: 2px solid var(--jfv-blue-600);
+      outline-offset: -2px;
     }
 
     &::-webkit-details-marker {

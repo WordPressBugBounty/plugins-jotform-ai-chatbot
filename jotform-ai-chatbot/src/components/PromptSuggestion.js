@@ -1,12 +1,11 @@
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
 /* eslint-disable react/no-array-index-key */
 import React, {
-  forwardRef, useEffect, useRef, useState
+  forwardRef, useCallback, useEffect, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
 
 import { getSentenceRecommendations } from '../api';
+import { ALL_TEXTS, DYNAMIC_TEXTS } from '../constants';
 import { highlightMatches } from '../utils';
 
 const PromptSuggestion = forwardRef(({
@@ -14,39 +13,28 @@ const PromptSuggestion = forwardRef(({
 }, ref) => {
   const [suggestions, setSuggestions] = useState([]);
   const [isPopoverVisible, setIsPopoverVisible] = useState(false);
+  const popoverRef = useRef(null);
   const debounceTimeout = useRef(null);
   const latestRequestRef = useRef(0);
   const [hasSelected, setHasSelected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(
-    () => () => {
-      if (debounceTimeout.current) {
-        clearTimeout(debounceTimeout.current);
-      }
-    },
-    []
-  );
+  const closeSuggestions = useCallback(() => {
+    clearTimeout(debounceTimeout.current);
+    latestRequestRef.current += 1;
+    setIsPopoverVisible(false);
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
-    if (debounceTimeout.current) {
-      clearTimeout(debounceTimeout.current);
+    if (hasSelected || !inputValue || inputValue.length < 5 || inputValue.length > 100) {
+      closeSuggestions();
+      return undefined;
     }
 
-    if (hasSelected) {
-      return;
-    }
-
-    // If input is invalid, clear suggestions and do not proceed
-    if (!inputValue || inputValue.length < 5 || inputValue.length > 100) {
-      setSuggestions([]);
-      setIsPopoverVisible(false);
-      return;
-    }
-
+    const currentRequestId = latestRequestRef.current + 1;
+    latestRequestRef.current = currentRequestId;
     debounceTimeout.current = setTimeout(async () => {
-      const currentRequestId = Date.now();
-      latestRequestRef.current = currentRequestId;
       setIsLoading(true);
       try {
         const response = await getSentenceRecommendations(inputValue);
@@ -70,22 +58,15 @@ const PromptSuggestion = forwardRef(({
     }, 300);
 
     return () => {
-      if (debounceTimeout.current) {
-        clearTimeout(debounceTimeout.current);
-      }
+      clearTimeout(debounceTimeout.current);
+      latestRequestRef.current += 1;
     };
-  }, [inputValue, hasSelected]);
+  }, [inputValue, hasSelected, closeSuggestions]);
 
   const handleSelect = (suggestion) => {
     onSelect(suggestion);
-    setSuggestions([]);
-    setIsPopoverVisible(false);
+    closeSuggestions();
     setHasSelected(true);
-
-    // Clear any pending debounce
-    if (debounceTimeout.current) {
-      clearTimeout(debounceTimeout.current);
-    }
   };
 
   useEffect(() => {
@@ -104,20 +85,29 @@ const PromptSuggestion = forwardRef(({
   );
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        ref.current
-        && !ref.current.contains(event.target)
-        && !event.target.getAttribute('data-suggestion')
-      ) {
-        setIsPopoverVisible(false);
-      }
+    const isInPrompt = target => ref.current?.contains(target) || popoverRef.current?.contains(target);
+    const handleClickOutside = event => {
+      if (!isInPrompt(event.target)) closeSuggestions();
     };
+    const handleFocusOut = event => {
+      if (isInPrompt(event.target) && !isInPrompt(event.relatedTarget)) closeSuggestions();
+    };
+    const handleEscape = event => {
+      if (event.key !== 'Escape' || !isInPrompt(event.target) || (!isPopoverVisible && !isLoading)) return;
+      event.preventDefault();
+      if (popoverRef.current?.contains(event.target)) ref.current?.focus();
+      closeSuggestions();
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('focusout', handleFocusOut);
+    document.addEventListener('keydown', handleEscape);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('focusout', handleFocusOut);
+      document.removeEventListener('keydown', handleEscape);
     };
-  }, [ref]);
+  }, [ref, closeSuggestions, isPopoverVisible, isLoading]);
 
   const rectangleWidths = [32, 64, 96, 120, 144, 180, 216, 240];
   const shuffleArray = (array) => [...array].sort(() => Math.random() - 0.5);
@@ -141,10 +131,11 @@ const PromptSuggestion = forwardRef(({
     return lines;
   }));
 
-  return (isLoading || (isPopoverVisible && suggestions.length > 0)) ? (
-    <div className='jfPrompt-suggestion'>
+  const hasSuggestions = isPopoverVisible && suggestions.length > 0;
+  const suggestionPanel = (isLoading || hasSuggestions) && (
+    <div className='jfPrompt-suggestion' ref={popoverRef}>
       {isLoading && (
-        <div className='jfPrompt-suggestion-skeleton'>
+        <div className='jfPrompt-suggestion-skeleton' aria-hidden='true'>
           {rectangleSets.map((lines, index) => (
             <div key={index} className='jfPrompt-skeleton-item'>
               {lines.map((line, i) => (
@@ -159,7 +150,7 @@ const PromptSuggestion = forwardRef(({
         </div>
       )}
 
-      {!isLoading && isPopoverVisible && suggestions.length > 0 && (
+      {!isLoading && hasSuggestions && (
         <>
           {suggestions.map((suggestion, index) => (
             <button
@@ -167,7 +158,6 @@ const PromptSuggestion = forwardRef(({
               key={index}
               onClick={() => handleSelect(suggestion)}
               onMouseDown={(e) => e.preventDefault()}
-              data-suggestion
               className='jfPrompt-suggestion-item'
             >
               {highlightMatches(suggestion, keywords)}
@@ -176,7 +166,18 @@ const PromptSuggestion = forwardRef(({
         </>
       )}
     </div>
-  ) : null;
+  );
+
+  let announcement = '';
+  if (isLoading) announcement = ALL_TEXTS.LOADING;
+  else if (hasSuggestions) announcement = DYNAMIC_TEXTS.PROMPT_SUGGESTION_COUNT(suggestions.length);
+
+  return (
+    <>
+      <span className='sr-only' role='status' aria-atomic='true'>{announcement}</span>
+      {suggestionPanel}
+    </>
+  );
 });
 
 PromptSuggestion.propTypes = {

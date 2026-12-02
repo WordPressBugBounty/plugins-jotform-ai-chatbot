@@ -13,9 +13,16 @@ import {
   IconArrowLeftHalf, IconArrowRotateLeft, IconArrowRotateRight,
   IconArrowsToLineHorizontal, IconArrowsToLineVertical, IconEraserFilled, IconWandMagicFilled
 } from '../UI/Icon';
-import Modal from '../UI/Modal';
+import Modal, { ModalDescription, ModalTitle } from '../UI/Modal';
 import ImageUploadInput from './ImageUploadInput';
 import { base64ToFile } from './utils';
+
+const CROP_FIELDS = [
+  { name: 'left', label: ALL_TEXTS.CROP_LEFT_POSITION, min: 0 },
+  { name: 'top', label: ALL_TEXTS.CROP_TOP_POSITION, min: 0 },
+  { name: 'width', label: ALL_TEXTS.CROP_WIDTH, min: 1 },
+  { name: 'height', label: ALL_TEXTS.CROP_HEIGHT, min: 1 }
+];
 
 const CropImageModal = ({
   isOpen,
@@ -46,11 +53,21 @@ const CropImageModal = ({
   const [removeImageBackgroundLoading, setRemoveImageBackgroundLoading] = useState(false);
   const [uploadImageLoading, setUploadImageLoading] = useState(false);
   const [nonBgImage, setNonBgImage] = useState('');
-  const [imageSrc, setImageSrc] = useState(image);
+  const [imageUrl, setImageUrl] = useState('');
+  const [cropBox, setCropBox] = useState(null);
+  const cropBusy = removeImageBackgroundLoading || uploadImageLoading;
 
   useEffect(() => {
-    setImageSrc(image);
-  }, [image]);
+    setCropBox(null);
+    if (!isOpen || !image) {
+      setImageUrl('');
+      return undefined;
+    }
+
+    const url = URL.createObjectURL(image);
+    setImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image, isOpen]);
 
   const handleRemoveImageBackground = async ({ payload }) => (onRemoveImageBackground(username, payload));
 
@@ -63,7 +80,7 @@ const CropImageModal = ({
       });
       const croppedImage = croppedCanvas.toDataURL('image/png', 1);
       cropperElement.disable();
-      const croppedFileName = `${imageSrc.name.replace(/\.[^.]+$/, '')}.png`;
+      const croppedFileName = `${image.name.replace(/\.[^.]+$/, '')}.png`;
       const file = base64ToFile(croppedImage, croppedFileName, 'image/png');
       if (onSelectImage) {
         onSelectImage(file);
@@ -94,7 +111,7 @@ const CropImageModal = ({
     if (!removeBg && !nonBgImage && cropperElement) {
       setRemoveImageBackgroundLoading(true);
       cropperElement.disable();
-      return handleRemoveImageBackground({ payload: { image: imageSrc } })
+      return handleRemoveImageBackground({ payload: { image } })
         .then(data => {
           if (data) {
             setNonBgImage(`data:image/png;base64,${data}`);
@@ -111,9 +128,20 @@ const CropImageModal = ({
   };
 
   const onCropChange = () => {
-    if (cropperRef.current) {
-      cropperRef?.current?.cropper.getCropBoxData();
+    const box = cropperRef.current?.cropper.getCropBoxData();
+    if (box?.width) {
+      setCropBox(Object.fromEntries(CROP_FIELDS.map(({ name }) => [name, Math.round(box[name])])));
     }
+  };
+
+  const applyCropField = ({ currentTarget }) => {
+    const { name, valueAsNumber, validity } = currentTarget;
+    if (cropBusy || !cropBox || !cropperRef.current) return;
+
+    if (validity.valid && Number.isFinite(valueAsNumber)) {
+      cropperRef.current.cropper.setCropBoxData({ [name]: valueAsNumber });
+    }
+    onCropChange();
   };
 
   const handleRotate = (angle = 90) => {
@@ -139,6 +167,7 @@ const CropImageModal = ({
         width: canvasData.width,
         height: canvasData.height
       });
+      onCropChange();
     }
   };
 
@@ -166,22 +195,51 @@ const CropImageModal = ({
           <IconWandMagicFilled />
         </div>
         <div className='jfModal--title-content'>
-          <h3>Edit Image</h3>
-          <p>Crop and edit your image</p>
+          <ModalTitle as='h3'>{ALL_TEXTS.EDIT_AVATAR_IMAGE}</ModalTitle>
+          <ModalDescription>{ALL_TEXTS.CROP_AND_EDIT_IMAGE}</ModalDescription>
         </div>
       </div>
       <div className='jfModal--body'>
         <Cropper
           ref={cropperRef}
-          src={(removeBg && nonBgImage) ? nonBgImage : imageSrc && URL.createObjectURL(imageSrc)}
+          src={(removeBg && nonBgImage) ? nonBgImage : imageUrl}
           className='jfModal--image-upload-cropper'
           style={{ height: 400, width: '100%' }}
           zoomable={false}
           viewMode={1}
           autoCropArea={1}
+          ready={onCropChange}
           cropend={onCropChange}
           guides
         />
+        <details className='jfModal--image-upload-crop-settings'>
+          <summary>{ALL_TEXTS.ADJUST_CROP_AREA}</summary>
+          <p>{ALL_TEXTS.APPLY_CROP_FIELD_INSTRUCTIONS}</p>
+          <div className='jfModal--image-upload-crop-fields'>
+            {CROP_FIELDS.map(({ name, label, min }) => (
+              <label key={name}>
+                {label}
+                <input
+                  type='number'
+                  name={name}
+                  min={min}
+                  value={cropBox?.[name] ?? ''}
+                  disabled={!cropBox || cropBusy}
+                  onChange={({ target: { value } }) => {
+                    setCropBox(box => ({ ...box, [name]: value }));
+                  }}
+                  onBlur={applyCropField}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      applyCropField(event);
+                    }
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
         <div className='jfModal--image-upload-adjust'>
           {useImageEditor && (<span className='jfModal--image-upload-adjust-text'>Adjust Image</span>)}
           <div className='jfModal--image-upload-adjust-buttons'>
@@ -192,12 +250,14 @@ const CropImageModal = ({
                     colorStyle='secondary'
                     variant='outline'
                     startIcon={<IconArrowsToLineHorizontal />}
+                    aria-label={ALL_TEXTS.FLIP_IMAGE_HORIZONTALLY}
                     onClick={() => handleScale('horizontal')}
                   />
                   <Button
                     colorStyle='secondary'
                     variant='outline'
                     startIcon={<IconArrowsToLineVertical />}
+                    aria-label={ALL_TEXTS.FLIP_IMAGE_VERTICALLY}
                     onClick={() => handleScale('vertical')}
                   />
                 </div>
@@ -206,12 +266,14 @@ const CropImageModal = ({
                     colorStyle='secondary'
                     variant='outline'
                     startIcon={<IconArrowRotateLeft />}
+                    aria-label={ALL_TEXTS.ROTATE_IMAGE_LEFT}
                     onClick={() => handleRotate(270)}
                   />
                   <Button
                     colorStyle='secondary'
                     variant='outline'
                     startIcon={<IconArrowRotateRight />}
+                    aria-label={ALL_TEXTS.ROTATE_IMAGE_RIGHT}
                     onClick={() => handleRotate(90)}
                   />
                 </div>

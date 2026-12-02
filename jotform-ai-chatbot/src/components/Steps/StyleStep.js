@@ -1,5 +1,3 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
 import React, { useEffect, useMemo } from 'react';
 import debounce from 'lodash/debounce';
 
@@ -36,6 +34,7 @@ const StyleStep = () => {
   }, []);
 
   const colors = { ...themeCustomizations, ...themePreview };
+  const activeTheme = themePreview.activeTheme ?? themeName;
 
   const { queueColor, cancelColors } = useMemo(() => {
     const pendingColors = new Map();
@@ -85,22 +84,29 @@ const StyleStep = () => {
       <div className='jfpContent-wrapper--style'>
         <h2 className='sr-only'>{ALL_TEXTS.AGENT_STYLE}</h2>
         <div className='jfpContent-wrapper--style-color-select'>
-          <h3>{ALL_TEXTS.COLOR_SCHEME}</h3>
-          <ul className='jfpContent-wrapper--style-colors'>
+          <h3 id='jaic-color-scheme-label'>{ALL_TEXTS.COLOR_SCHEME}</h3>
+          <div className='jfpContent-wrapper--style-colors' role='radiogroup' aria-labelledby='jaic-color-scheme-label'>
             {THEMES.map(theme => (
-              <li
+              <label
                 key={theme.id}
                 style={{ background: getThemeColor(THEME_MAP[theme.name], 'pageBackgroundStart') }}
-                onClick={() => handleChangeTheme(theme.name)}
-                className={(themePreview.activeTheme ?? themeName) === theme.name ? 'isSelected' : ''}
+                className={activeTheme === theme.name ? 'theme-swatch isSelected' : 'theme-swatch'}
               >
-                <span className='chatBg' style={{ background: getThemeColor(THEME_MAP[theme.name], 'chatBackground') }}>
+                <input
+                  type='radio'
+                  name='jaic-color-scheme'
+                  className='sr-only'
+                  aria-label={theme.name}
+                  checked={activeTheme === theme.name}
+                  onChange={() => handleChangeTheme(theme.name)}
+                />
+                <span className='chatBg' aria-hidden='true' style={{ background: getThemeColor(THEME_MAP[theme.name], 'chatBackground') }}>
                   <span className='chatText' style={{ color: getThemeColor(THEME_MAP[theme.name], 'inputTextColor') }}>A</span>
                   <span className='agentBg' style={{ background: getThemeColor(THEME_MAP[theme.name], 'agentBackgroundStart') }} />
                 </span>
-              </li>
+              </label>
             ))}
-          </ul>
+          </div>
         </div>
         <hr className='jfpContent-wrapper--line' />
         <div className='jfpContent-wrapper--style-color-select'>
@@ -108,6 +114,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.START_COLOR}</h4>
             <InputColor
+              label={ALL_TEXTS.START_COLOR}
               defaultValue={colors[THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.AGENT_BG_START_COLOR)}
             />
@@ -115,6 +122,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.END_COLOR}</h4>
             <InputColor
+              label={ALL_TEXTS.END_COLOR}
               defaultValue={colors[THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.AGENT_BG_END_COLOR)}
             />
@@ -126,6 +134,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-full'>
             <h4>{ALL_TEXTS.CHAT_BACKGROUND_COLOR}</h4>
             <InputColor
+              label={ALL_TEXTS.CHAT_BACKGROUND_COLOR}
               defaultValue={colors[THEME_CUSTOMIZATION_KEYS.CHAT_BG_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.CHAT_BG_COLOR)}
             />
@@ -154,6 +163,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.CHAT_THEME_COLOR}</h4>
             <InputColor
+              label={ALL_TEXTS.CHAT_THEME_COLOR}
               defaultValue={colors[THEME_CUSTOMIZATION_KEYS.FONT_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.FONT_COLOR)}
             />
@@ -165,6 +175,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.BUTTON_COLOR}</h4>
             <InputColor
+              label={ALL_TEXTS.BUTTON_COLOR}
               defaultValue={colors[THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.BUTTON_BG_COLOR)}
             />
@@ -172,6 +183,7 @@ const StyleStep = () => {
           <div className='jfpContent-wrapper--style-color-select-col'>
             <h4>{ALL_TEXTS.ICON_COLOR}</h4>
             <InputColor
+              label={ALL_TEXTS.ICON_COLOR}
               defaultValue={colors[THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR]}
               onChange={handleInputChange(THEME_CUSTOMIZATION_KEYS.BUTTON_ICON_BG_COLOR)}
             />

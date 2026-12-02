@@ -3,11 +3,12 @@
 import React, {
   useEffect, useMemo, useRef, useState
 } from 'react';
-import { string } from 'prop-types';
+import { bool, string } from 'prop-types';
 
 import '../../styles/loading.scss';
 
-const LoadingStep = ({ type = 'default' }) => {
+const LoadingStep = ({ type = 'default', isVisible }) => {
+  const isTextLoading = isVisible && type === 'text';
   const _texts = [
     'Hang tight! 🌟 We\'re connecting your prompt with your website to create the perfect AI assistant. 🤖',
     'Your chatbot is learning everything it needs to know. 📚 This won\'t take long! ⏳',
@@ -29,12 +30,15 @@ const LoadingStep = ({ type = 'default' }) => {
     return textObjects;
   });
   const [itemHeights, setItemHeights] = useState([]);
+  const [announcement, setAnnouncement] = useState('');
 
   const textContainer = useRef(null);
   const animationInterval = useRef(null);
   const animationTimeout = useRef(null);
 
   useEffect(() => {
+    if (!isTextLoading) return undefined;
+
     const measureHeights = () => {
       if (textContainer.current?.children) {
         const heights = Array.from(textContainer.current.children).map(
@@ -50,7 +54,7 @@ const LoadingStep = ({ type = 'default' }) => {
     return () => {
       window.removeEventListener('resize', measureHeights);
     };
-  }, []);
+  }, [isTextLoading]);
 
   const cumulativeOffsets = useMemo(() => {
     if (itemHeights.length === 0) return [];
@@ -65,6 +69,11 @@ const LoadingStep = ({ type = 'default' }) => {
   }, [itemHeights]);
 
   useEffect(() => {
+    if (!isTextLoading) {
+      setAnnouncement('');
+      return undefined;
+    }
+
     if (cumulativeOffsets.length === 0 || !textContainer.current) {
       return undefined;
     }
@@ -78,12 +87,15 @@ const LoadingStep = ({ type = 'default' }) => {
       animationContainerEl.style.height = `${itemHeights[0]}px`;
     }
 
+    setAnnouncement(texts[0].value);
+
     let count = 0;
     const textDelay = 2500;
     const transitionDuration = 300;
 
     animationInterval.current = setInterval(() => {
       count++;
+      setAnnouncement(texts[count].value);
 
       const offset = cumulativeOffsets[count];
       const height = itemHeights[count];
@@ -95,7 +107,7 @@ const LoadingStep = ({ type = 'default' }) => {
         animationContainerEl.style.height = `${height}px`;
       }
 
-      if (count === _texts.length) {
+      if (count === texts.length - 1) {
         animationTimeout.current = setTimeout(() => {
           textContainerEl.style.transition = 'none';
           textContainerEl.style.transform = 'translateY(0px)';
@@ -111,14 +123,12 @@ const LoadingStep = ({ type = 'default' }) => {
       clearInterval(animationInterval.current);
       clearTimeout(animationTimeout.current);
     };
-  }, [cumulativeOffsets, itemHeights, _texts.length]);
+  }, [cumulativeOffsets, isTextLoading, itemHeights, texts]);
 
-  return (
-    <div className='create-page-loading' role='status' aria-live='polite' aria-atomic='true'>
+  const loadingContent = isVisible && (
+    <div className='create-page-loading'>
       {type === 'default' && (
-        <div className='create-page-loading--spinner' role='status'>
-          <span className='sr-only'>Loading...</span>
-        </div>
+        <div className='create-page-loading--spinner' aria-hidden='true' />
       )}
       {type === 'text' && (
         <>
@@ -153,7 +163,6 @@ const LoadingStep = ({ type = 'default' }) => {
             </svg>
           </div>
           <div className='create-page-loading--animation'>
-            <span className='sr-only'>Your chatbot is being created. Please wait...</span>
             <ul className='create-page-loading--text' ref={textContainer} aria-hidden='true'>
               {texts.map((textItem) => (
                 <li key={textItem.id}>
@@ -165,12 +174,22 @@ const LoadingStep = ({ type = 'default' }) => {
         </>
       )}
     </div>
+  );
 
+  return (
+    <>
+      {/* Keep the live region mounted before progress messages arrive. */}
+      <div className='sr-only' role='status' aria-atomic='true'>
+        {isVisible && (type === 'text' ? announcement : 'Loading...')}
+      </div>
+      {loadingContent}
+    </>
   );
 };
 
 LoadingStep.propTypes = {
-  type: string
+  type: string,
+  isVisible: bool.isRequired
 };
 
 export default LoadingStep;

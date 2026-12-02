@@ -7,7 +7,7 @@
 * Author: Jotform
 * License: GPLv2 or later
 * License URI: https://www.gnu.org/licenses/gpl-2.0.html
-* Version: 3.9.0
+* Version: 3.9.1
 * Requires at least: 6.6
 * Author URI: https://www.jotform.com/
 * Text Domain: jotform-ai-chatbot
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants for main file, directory path, and URL
-define('JAIC_PLUGIN_VERSION', '3.9.0');
+define('JAIC_PLUGIN_VERSION', '3.9.1');
 define('JAIC_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('JAIC_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -328,9 +328,8 @@ function jaic_deactivate_modal_scripts($hook) {
 
     wp_enqueue_script('jaic-deactivate-modal');
 
-    // Localize script to pass plugin slug
     wp_localize_script('jaic-deactivate-modal', 'jaicPluginData', [
-        'pluginSlug' => dirname(plugin_basename(__FILE__))
+        'pluginFile' => plugin_basename(__FILE__)
     ]);
 }
 add_action('admin_enqueue_scripts', 'jaic_deactivate_modal_scripts');
@@ -350,32 +349,31 @@ function jaic_deactivate_modal() {
     $current_user = wp_get_current_user();
     $current_user_email = esc_attr($current_user->user_email ?? '');
     ?>
-    <div class="jaic_modal" style="display:none;">
-    <div class="jaic_modal_inner">
-        <div class="jaic_modal_content">
-            <iframe name="jaic_hidden_iframe" style="display:none;" id="jaic_hidden_iframe"></iframe>
-            <h2 class="jaic_title">
-                <?php echo esc_html__("😞 We’re sorry to see you go", "jotform-ai-chatbot" ); ?>
-            </h2>
-            <p class="jaic_subtext">
-                <?php echo esc_html__("Help us understand why you’re deactivating. Your feedback makes us better.", "jotform-ai-chatbot"); ?>
+    <dialog id="jaic_deactivate_modal" class="jaic_modal" aria-labelledby="jaic_deactivate_title" aria-describedby="jaic_deactivate_description">
+        <iframe name="jaic_hidden_iframe" id="jaic_hidden_iframe" title="<?php echo esc_attr__("Deactivation feedback submission", "jotform-ai-chatbot"); ?>" hidden></iframe>
+        <h2 id="jaic_deactivate_title" class="jaic_title" tabindex="-1" autofocus>
+            <span aria-hidden="true">😞</span> <?php echo esc_html__("We’re sorry to see you go", "jotform-ai-chatbot"); ?>
+        </h2>
+        <p id="jaic_deactivate_description" class="jaic_subtext">
+            <?php echo esc_html__("Help us understand why you’re deactivating. Your feedback makes us better.", "jotform-ai-chatbot"); ?>
+        </p>
+        <form id="jaic_deactivate_form" action="<?php echo esc_url($formURL); ?>" method="post" target="jaic_hidden_iframe">
+            <input type="hidden" name="q3_domain" value="<?php echo esc_attr(wp_parse_url(home_url(), PHP_URL_HOST)); ?>">
+            <input type="hidden" name="q7_version" value="<?php echo esc_attr($current_version); ?>">
+            <label for="jaic_email" class="jaic_input_label">
+                <?php echo esc_html__("Email", "jotform-ai-chatbot"); ?>
+                <span>(<?php echo esc_html__("optional", "jotform-ai-chatbot"); ?>)</span>
+            </label>
+            <p id="jaic_email_description" class="jaic_input_subtext">
+                <?php echo esc_html__("Please provide your email address so we may contact you if needed.", "jotform-ai-chatbot"); ?>
             </p>
-            <form id="jaic_deactivate_form" action="<?php echo esc_url($formURL); ?>" method="post" target="jaic_hidden_iframe">
-                <input type="hidden" name="q3_domain" value="<?php echo esc_attr(wp_parse_url(home_url(), PHP_URL_HOST)); ?>">
-                <input type="hidden" name="q7_version" value="<?php echo esc_attr($current_version); ?>">
-                <label for="jaic_email" class="jaic_input_label">
-                    <?php echo esc_html__("Email", "jotform-ai-chatbot"); ?>
-                    <span>(<?php echo esc_html__("optional", "jotform-ai-chatbot"); ?>)</span>
-                </label>
-                <p class="jaic_input_subtext">
-                    <?php echo esc_html__("Please provide your email address so we may contact you if needed.", "jotform-ai-chatbot"); ?>
-                </p>
-                <div id='jaic_email_wrapper'>
-                    <input type='text' id='jaic_email' class='jaic-text-input' name='q10_email' placeholder='<?php echo esc_attr__("Email", "jotform-ai-chatbot"); ?>' value="<?php echo esc_attr($current_user_email); ?>" />
-                </div>
-                <h3 class="jaic_subtitle">
+            <div id='jaic_email_wrapper'>
+                <input type='text' id='jaic_email' class='jaic-text-input' name='q10_email' inputmode='email' autocomplete='email' aria-describedby='jaic_email_description' placeholder='<?php echo esc_attr__("Email", "jotform-ai-chatbot"); ?>' value="<?php echo esc_attr($current_user_email); ?>" />
+            </div>
+            <fieldset class="jaic_reasons">
+                <legend class="jaic_subtitle">
                     <?php echo esc_html__("Why are you leaving?", "jotform-ai-chatbot"); ?>
-                </h3>
+                </legend>
 
                 <?php
                 $reasons = [
@@ -429,32 +427,35 @@ function jaic_deactivate_modal() {
                 <?php foreach ($reasons as $value => $reason): ?>
                     <div class='jaic_option' data-id='<?php echo esc_attr($value); ?>'>
                         <div class='checkmark'>
-                            <input type='radio' name='q4_feedback' value='<?php echo esc_attr($reason["value"]); ?>' id='jaic_<?php echo esc_attr($value); ?>'>
-                            <div class='checkmark-inner'></div>
+                            <input type='radio' name='q4_feedback' required value='<?php echo esc_attr($reason["value"]); ?>' id='jaic_<?php echo esc_attr($value); ?>'>
+                            <span class='checkmark-inner' aria-hidden='true'></span>
                         </div>
                         <label for='jaic_<?php echo esc_attr($value); ?>'><?php echo esc_html($reason["label"]); ?></label>
                     </div>
                 <?php endforeach; ?>
 
-                <div id="jaic_detail_text_wrapper" style="display:none;">
-                    <input type="text" name="q5_detail" id="jaic_detail_text" class="jaic-text-input" placeholder="" aria-required="false">
+                <div id="jaic_detail_text_wrapper" hidden>
+                    <label for="jaic_detail_text" class="jaic_input_label" id="jaic_detail_text_label">
+                        <?php echo esc_html__("Tell us more…", "jotform-ai-chatbot"); ?>
+                    </label>
+                    <input type="text" name="q5_detail" id="jaic_detail_text" class="jaic-text-input">
                 </div>
+            </fieldset>
 
-                <div class="jaic_buttons">
-                    <button type="button" class="jaic secondary">
-                        <?php echo esc_html__("Continue to use", "jotform-ai-chatbot"); ?>
-                    </button>
-                    <button type="submit" class="jaic primary disabled">
-                        <span class="jaic_text">
-                            <?php echo esc_html__("Submit & Deactivate", "jotform-ai-chatbot"); ?>
-                        </span>
-                        <div class="jaic_loader"></div>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-    </div>
+            <div class="jaic_buttons">
+                <button type="button" class="jaic secondary">
+                    <?php echo esc_html__("Continue to use", "jotform-ai-chatbot"); ?>
+                </button>
+                <button type="submit" class="jaic primary" disabled>
+                    <span class="jaic_text">
+                        <?php echo esc_html__("Submit & Deactivate", "jotform-ai-chatbot"); ?>
+                    </span>
+                    <span class="jaic_loader" aria-hidden="true"></span>
+                </button>
+            </div>
+        </form>
+        <p id="jaic_deactivate_status" class="screen-reader-text" role="status"></p>
+    </dialog>
     <?php
 }
 add_action('admin_footer-plugins.php', 'jaic_deactivate_modal');
@@ -990,7 +991,7 @@ function jaic_show_banner() {
     ?>
     <div class="jotform-website-widgets-banner jaic-website-widgets-banner notice notice-info is-dismissible">
         <div class="jaic-website-widgets-banner--content-container">
-            <h3 class="jaic-website-widgets-banner--title">Enhance Your WordPress Website with <span>Website Widgets</span></h3>
+            <h2 class="jaic-website-widgets-banner--title">Enhance Your WordPress Website with <span>Website Widgets</span></h2>
             <p class="jaic-website-widgets-banner--description">Add interactive widgets that capture attention, build trust, and help visitors take action.</p>
             <a
                 class="jaic-website-widgets-banner--button"
@@ -999,12 +1000,13 @@ function jaic_show_banner() {
                 rel="noopener noreferrer"
             >
                 <?php echo esc_html__('Explore Jotform’s Website Widgets', 'jotform-ai-chatbot'); ?>
+                <span class="screen-reader-text"><?php echo esc_html__('(opens in a new tab)', 'jotform-ai-chatbot'); ?></span>
             </a>
         </div>
         <div class="jaic-website-widgets-banner--image-container">
             <img
                 src="<?php echo esc_url(JAIC_PLUGIN_URL . 'src/assets/images/ww-banner-image.png'); ?>"
-                alt="<?php echo esc_attr__('Jotform Website Widgets', 'jotform-ai-chatbot'); ?>"
+                alt=""
                 class="jaic-website-widgets-banner--image"
             >
         </div>

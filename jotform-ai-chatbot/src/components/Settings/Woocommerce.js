@@ -31,13 +31,6 @@ const Woocommerce = () => {
   const isLocalhost = PLATFORM_DOMAIN === 'localhost';
   const integrationOptions = Object.keys(abilities).filter(abilityKey => abilities[abilityKey] === true);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      dispatch(ACTION_CREATORS.resetInvalidCredentialsError());
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [invalidCredentialsError]);
-
   const setWoocommerceSettings = useCallback(
     ({ key = '', secret = '' } = {}) => {
       const data = {
@@ -97,6 +90,7 @@ const Woocommerce = () => {
           {!isConnected && (
             <StoreConnection
               errorCode={errorCode}
+              onCredentialsChange={() => dispatch(ACTION_CREATORS.resetInvalidCredentialsError())}
               previewAgentId={previewAgentId}
               platformUrl={PLATFORM_URL}
               isConnectLoading={isConnectLoading}

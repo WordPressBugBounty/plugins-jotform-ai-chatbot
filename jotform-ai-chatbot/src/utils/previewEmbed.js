@@ -51,6 +51,45 @@ export const listenForPreviewReady = getSession => {
   return () => window.removeEventListener('message', onMessage);
 };
 
+export const bindPreviewKeyboard = (root, launcherLabel) => {
+  const syncControls = () => {
+    const launcher = root.querySelector('div.ai-agent-chat-avatar');
+    if (launcher && !launcher.hasAttribute('tabindex')) {
+      launcher.tabIndex = 0;
+      launcher.setAttribute('role', 'button');
+      launcher.setAttribute('aria-label', launcherLabel);
+      launcher.setAttribute('data-jaic-preview-launcher', '');
+    }
+
+    const chatFrame = root.querySelector('.ai-agent-chat-animation-container iframe');
+    if (chatFrame) {
+      const isCollapsed = !chatFrame.closest('.ai-agent-chat-animation-container').classList.contains('isOpened');
+      const restoreFocus = isCollapsed && document.activeElement === chatFrame;
+      chatFrame.toggleAttribute('inert', isCollapsed);
+      if (restoreFocus) launcher?.focus();
+    }
+  };
+
+  const activateLauncher = event => {
+    if (!event.target.hasAttribute('data-jaic-preview-launcher') || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    const activationEvent = event.key === 'Enter' ? 'keydown' : 'keyup';
+    if (event.type === activationEvent && !event.repeat) event.target.click();
+  };
+
+  const observer = new MutationObserver(syncControls);
+  syncControls();
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: ['class'] });
+  root.addEventListener('keydown', activateLauncher);
+  root.addEventListener('keyup', activateLauncher);
+
+  return () => {
+    observer.disconnect();
+    root.removeEventListener('keydown', activateLauncher);
+    root.removeEventListener('keyup', activateLauncher);
+  };
+};
+
 export const getPreviewDesign = ({
   agentBackgroundStart, agentBackgroundEnd, chatBackground, inputTextColor, sendButtonBackground, sendButtonIconColor
 } = {}) => ({

@@ -1,4 +1,3 @@
-/* eslint-disable react/button-has-type */
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { removeImageBackground, saveInstallment, uploadImageFile } from '../api';
@@ -25,8 +24,10 @@ const Avatar = () => {
   } = state;
 
   const { id: selectedAvatarId } = selectedAvatar;
+  const selectableAvatars = avatars.filter(avatar => !avatar.customAvatar);
+  const selectedAvatarIndex = Math.max(0, selectableAvatars.findIndex(avatar => avatar.id === selectedAvatarId));
 
-  const { isShowMoreClicked, avatarButtonRefs, prevAvatarsCount } = useAvatarFocus(avatars.length);
+  const { isShowMoreClicked, avatarButtonRefs, prevAvatarsCount } = useAvatarFocus(selectableAvatars.length);
 
   const [viewMode, setViewMode] = useState(AVATAR_VIEW_MODE.LIST);
 
@@ -51,21 +52,31 @@ const Avatar = () => {
   // show more button function
   const handleShowMoreClick = () => {
     isShowMoreClicked.current = true;
-    prevAvatarsCount.current = avatars.length;
+    prevAvatarsCount.current = selectableAvatars.length;
     fetchAvatars();
   };
 
   // select avatar
   const handleAvatarClick = nextAvatar => {
-    if (nextAvatar.customAvatar) return;
+    if (nextAvatar.customAvatar || nextAvatar.id === selectedAvatarId) return;
     dispatch(ACTION_CREATORS.selectAvatar(nextAvatar));
   };
 
-  const handleAvatarKeyDown = (e, avatar) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      handleAvatarClick(avatar);
-    }
+  const handleAvatarKeyDown = (event, index) => {
+    const count = selectableAvatars.length;
+    const targetIndex = {
+      ArrowLeft: (index + count - 1) % count,
+      ArrowUp: (index + count - 1) % count,
+      ArrowRight: (index + 1) % count,
+      ArrowDown: (index + 1) % count,
+      Home: 0,
+      End: count - 1
+    }[event.key];
+
+    if (!Number.isInteger(targetIndex)) return;
+    event.preventDefault();
+    avatarButtonRefs.current[targetIndex]?.focus();
+    handleAvatarClick(selectableAvatars[targetIndex]);
   };
 
   const handleImageUploadWizardSuccess = (url) => {
@@ -121,7 +132,7 @@ const Avatar = () => {
               role='radiogroup'
               aria-label={ALL_TEXTS.AGENT_AVATAR}
             >
-              {avatars
+              {selectableAvatars
                 .map((avatar, index) => (
                   <button
                     ref={el => { avatarButtonRefs.current[index] = el; }}
@@ -129,16 +140,17 @@ const Avatar = () => {
                     type='button'
                     key={avatar.id}
                     onClick={() => handleAvatarClick(avatar)}
-                    onKeyDown={e => handleAvatarKeyDown(e, avatar)}
-                    aria-pressed={selectedAvatarId === avatar.id}
-                    aria-label={`${avatar.avatarName} ${selectedAvatarId === avatar.id ? ALL_TEXTS.CURRENT_AVATAR : ''}`}
-                    tabIndex={0}
+                    onKeyDown={event => handleAvatarKeyDown(event, index)}
+                    role='radio'
+                    aria-checked={selectedAvatarId === avatar.id}
+                    aria-label={avatar.avatarName || ALL_TEXTS.AGENT_AVATAR}
+                    tabIndex={index === selectedAvatarIndex ? 0 : -1}
                   >
-                    <img src={avatar.avatarIconLink} alt={`Avatar ${avatar.avatarName}`} />
+                    <img src={avatar.avatarIconLink} alt='' />
                     {selectedAvatarId === avatar.id && (
-                      <div className='avatar-button--selected'>
+                      <span className='avatar-button--selected' aria-hidden='true'>
                         <span>{ALL_TEXTS.CURRENT_AVATAR}</span>
-                      </div>
+                      </span>
                     )}
                   </button>
                 ))}

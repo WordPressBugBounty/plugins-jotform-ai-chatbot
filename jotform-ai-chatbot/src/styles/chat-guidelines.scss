@@ -5,21 +5,16 @@
       padding-inline-end: 48px;
     }
   }
-  &-delete-btn {
+  .chat-guidelines-delete-btn {
     position: absolute;
-    right: 12px;
-    top: 0;
-    background: transparent;
-    padding: 4px;
-    &:hover {
-      background: transparent;
-      svg {
-        fill: #454e80;
-      }
-    }
+    inset-block: 0;
+    inset-inline-end: 4px;
+    margin-block: auto;
+    inline-size: 32px;
+    padding: 0;
+
     svg {
-      fill: #6c73a8;
-      transition: 0.3s all;
+      fill: currentColor;
     }
   }
   &-new-btn {

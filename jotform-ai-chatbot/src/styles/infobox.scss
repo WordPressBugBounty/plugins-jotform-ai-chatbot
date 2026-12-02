@@ -35,14 +35,24 @@
   &--content {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   &--name {
+    align-self: flex-start;
     margin: 0;
+    border-radius: 4px;
     text-transform: uppercase;
     font-weight: 500;
     color: var(--jfv-navy-700);
     font-size: 16px;
     line-height: 20px;
+
+    &:focus-visible {
+      outline: 2px solid var(--jfv-keyboard-focus-color);
+      outline-offset: 2px;
+      box-shadow: none;
+    }
   }
   &--desc {
     color: var(--jfv-navy-300);

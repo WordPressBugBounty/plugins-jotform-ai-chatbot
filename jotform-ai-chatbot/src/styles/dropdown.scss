@@ -22,7 +22,7 @@
 
   &:focus {
     border-color: var(--jfv-blue-500) !important;
-    outline-color: var(--jfv-blue-200) !important;
+    outline-color: var(--jfv-blue-600) !important;
     box-shadow: none !important;
   }
 }
@@ -35,6 +35,7 @@
 }
 
 .jfDropdown-options {
+  box-sizing: border-box;
   z-index: 4;
   width: var(--button-width);
   max-height: 280px;
@@ -53,7 +54,9 @@
   cursor: pointer;
 
   &[data-focus] {
-    background: var(--jfv-blue-50);
+    background: var(--jfv-blue-100);
+    outline: 2px solid var(--jfv-blue-600);
+    outline-offset: -2px;
   }
 
   &[data-selected] {

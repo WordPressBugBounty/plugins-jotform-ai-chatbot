@@ -25,18 +25,36 @@ const MaterialItemContextMenu = ({
 }) => (
   <Popover className='jfMaterialItemContextMenu'>
     <PopoverButton type='button' className='jfMaterialItemContextMenu--button' aria-label={ALL_TEXTS.MORE_ACTIONS}>
-      <IconEllipsisVertical />
+      <IconEllipsisVertical aria-hidden='true' />
     </PopoverButton>
     <PopoverPanel anchor='bottom end' className='jfMaterialItemContextMenu--panel'>
-      <button type='button' onClick={onSummaryClick} className='jfMaterialItemContextMenu--panel-button'>
-        <IconNotificationTextFilled />
-        <span>Summary</span>
-      </button>
-      <button type='button' onClick={onDeleteClick} className='jfMaterialItemContextMenu--panel-button jfMaterialItemContextMenu--panel-button-delete'>
-        <IconTrashExclamationFilled />
-        <span>Delete</span>
-      </button>
-      <CloserComponentOnScroll />
+      {({ close }) => (
+        <>
+          <button
+            type='button'
+            onClick={() => {
+              close();
+              onSummaryClick?.();
+            }}
+            className='jfMaterialItemContextMenu--panel-button'
+          >
+            <IconNotificationTextFilled aria-hidden='true' />
+            <span>{ALL_TEXTS.MATERIAL_SUMMARY}</span>
+          </button>
+          <button
+            type='button'
+            onClick={() => {
+              close();
+              onDeleteClick?.();
+            }}
+            className='jfMaterialItemContextMenu--panel-button jfMaterialItemContextMenu--panel-button-delete'
+          >
+            <IconTrashExclamationFilled aria-hidden='true' />
+            <span>{ALL_TEXTS.DELETE_MATERIAL}</span>
+          </button>
+          <CloserComponentOnScroll />
+        </>
+      )}
     </PopoverPanel>
   </Popover>
 );

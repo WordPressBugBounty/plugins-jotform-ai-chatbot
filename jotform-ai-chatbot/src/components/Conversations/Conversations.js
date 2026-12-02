@@ -11,6 +11,8 @@ import { getElapsedTime } from '../../utils';
 import ConversationAvatar from './ConversationAvatar';
 import { getConversationDetails } from './conversationDetails';
 
+const channelNames = { gmail: 'Gmail', instagram: 'Instagram' };
+
 const getPlainText = value => DOMPurify.sanitize(value || '', {
   ALLOWED_TAGS: [],
   RETURN_DOM_FRAGMENT: true
@@ -22,7 +24,7 @@ const Conversations = forwardRef(({
   const normalizedConversations = useNormalizedConversations(conversations, chats);
 
   return (
-    <div ref={ref} className='jfpContent-wrapper--conversations-users-wrapper'>
+    <div ref={ref} className='jfpContent-wrapper--conversations-users-wrapper' role='region' aria-label={ALL_TEXTS.CONVERSATIONS} aria-busy={loading}>
       {normalizedConversations.map(conversation => {
         const { id, lastMessage, updated_at: updatedAt } = conversation;
         const {
@@ -35,16 +37,23 @@ const Conversations = forwardRef(({
           <button
             key={id}
             type='button'
-            onClick={() => onConversationClick(id)}
+            onClick={event => onConversationClick(id, event.detail === 0)}
+            aria-current={currentConversationId === id ? 'true' : undefined}
             className={cx('jfpContent-wrapper--conversations-users-btn', {
               isActive: currentConversationId === id
             })}
           >
             <div className='jfpContent-wrapper--conversations-users-btn-img'>
-              <ConversationAvatar src={avatarURL} alt='user avatar' name={initialName} platform={platform} />
+              <ConversationAvatar src={avatarURL} alt='' name={initialName} platform={platform} />
             </div>
             <div className='jfpContent-wrapper--conversations-users-btn-name-cont'>
-              <h4 className='jfpContent-wrapper--conversations-users-btn-name'>{name}</h4>
+              <span className='jfpContent-wrapper--conversations-users-btn-name'>{name}</span>
+              {channelNames[platform] && (
+                <>
+                  {' '}
+                  <span className='sr-only'>{channelNames[platform]}</span>
+                </>
+              )}
               <p className='jfpContent-wrapper--conversations-users-btn-message'>
                 {preview || '—'}
               </p>

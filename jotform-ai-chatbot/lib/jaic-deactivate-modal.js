@@ -1,129 +1,98 @@
-/* eslint-disable prefer-destructuring */
-// eslint-disable-next-line no-undef
-const pluginSlug = jaicPluginData.pluginSlug;
-const { __ } = window.wp.i18n;
-// const pluginSlug = 'jotform-ai-chatbot';
+/* global jaicPluginData */
 document.addEventListener('DOMContentLoaded', () => {
-  const deactivateRow = document.querySelector(`tr[data-slug="${pluginSlug}"]`);
-  const deactivateLink = deactivateRow.querySelector('.deactivate #deactivate-jotform-ai-chatbot');
-  const form = document.getElementById('jaic_deactivate_form');
-  const submitButton = document.querySelector('.jaic.primary');
-  const cancelButton = document.querySelector('.jaic.secondary');
-  const allRadioInputs = document.querySelectorAll('input[name="q4_feedback"]');
-  const detailWrapper = document.getElementById('jaic_detail_text_wrapper');
-  const detailInput = document.getElementById('jaic_detail_text');
+  const { pluginFile } = jaicPluginData;
+  const { __ } = window.wp.i18n;
+  const modal = document.getElementById('jaic_deactivate_modal');
+  const deactivateRow = document.querySelector(`tr[data-plugin="${CSS.escape(pluginFile)}"]`);
+  // The WordPress link remains usable when the browser has no dialog support.
+  if (typeof modal?.showModal !== 'function' || !deactivateRow) return;
 
-  const placeholders = {
-    not_working: __('Please describe where it failed', 'jotform-ai-chatbot'),
-    missing_features: __('Which features are missing for you?', 'jotform-ai-chatbot'),
-    better_alternative: __('Which alternative did you switch to?', 'jotform-ai-chatbot'),
-    other: __('Tell us more…', 'jotform-ai-chatbot')
-  };
+  const form = modal.querySelector('#jaic_deactivate_form');
+  const submitButton = form.querySelector('button[type="submit"]');
+  const cancelButton = form.querySelector('button[type="button"]');
+  const detailWrapper = form.querySelector('#jaic_detail_text_wrapper');
+  const detailInput = form.querySelector('#jaic_detail_text');
+  const detailLabel = form.querySelector('#jaic_detail_text_label');
+  const status = modal.querySelector('#jaic_deactivate_status');
 
-  const triggerReasons = ['not_working', 'missing_features', 'better_alternative', 'other'];
+  const detailQuestions = new Map([
+    ['not_working', __('Please describe where it failed', 'jotform-ai-chatbot')],
+    ['missing_features', __('Which features are missing for you?', 'jotform-ai-chatbot')],
+    ['better_alternative', __('Which alternative did you switch to?', 'jotform-ai-chatbot')],
+    ['other', __('Tell us more…', 'jotform-ai-chatbot')]
+  ]);
 
-  let deactivateUrl = '';
+  let deactivateLink;
+  let isSubmitting = false;
 
-  document.addEventListener('click', (e) => {
-    if (e.target.closest(`tr[data-slug="${pluginSlug}"] .deactivate a`)) {
-      deactivateUrl = e.target.href;
-      document.querySelector('.jaic_modal').style.display = 'flex';
-    }
-  });
-
-  if (deactivateLink) {
-    deactivateLink.addEventListener('click', (e) => {
-      // deactivateLink.innerHTML = 'disabled';
-      e.preventDefault();
-      deactivateUrl = deactivateLink.href;
-      document.querySelector('.jaic_modal').style.display = 'flex';
-    });
+  function updateSubmitButton() {
+    submitButton.disabled = isSubmitting
+      || !form.querySelector('input[name="q4_feedback"]:checked')
+      || (detailInput.required && detailInput.value.trim() === '');
   }
 
-  function hideDetailInput() {
-    detailWrapper.style.display = 'none';
+  deactivateRow.addEventListener('click', event => {
+    const link = event.target.closest('.deactivate a');
+    if (!link) return;
+
+    event.preventDefault();
+    if (modal.open) return;
+
+    deactivateLink = link;
+    modal.showModal();
+    modal.scrollTop = 0;
+  });
+
+  form.addEventListener('change', ({ target }) => {
+    if (target.name !== 'q4_feedback') return;
+
+    const option = target.closest('.jaic_option');
+    const reason = option.dataset.id;
+    const question = detailQuestions.get(reason);
     detailInput.value = '';
-    detailInput.placeholder = '';
-    detailInput.required = false;
-    detailInput.setAttribute('aria-required', 'false');
-  }
+    detailInput.required = reason === 'other';
+    detailWrapper.hidden = !question;
 
-  function updateRequirementError() {
-    const selectedRadio = Array.from(allRadioInputs).find(i => i.checked);
-    const isRadioSelected = !!selectedRadio;
-    const selectedReason = selectedRadio ? selectedRadio.id.replace('jaic_', '') : null;
-    const requiresDetailForOther = selectedReason === 'other';
-    const detailFilled = detailInput.value.trim() !== '';
-
-    if (!isRadioSelected) {
-      submitButton.classList.add('disabled');
-      return;
+    if (question) {
+      detailLabel.textContent = question;
+      option.after(detailWrapper);
     }
-
-    if (requiresDetailForOther && !detailFilled) {
-      submitButton.classList.add('disabled');
-      return;
-    }
-
-    submitButton.classList.remove('disabled');
-  }
-
-  allRadioInputs.forEach(radio => {
-    radio.addEventListener('change', () => {
-      hideDetailInput();
-
-      const reasonId = radio.id.replace('jaic_', '');
-      if (triggerReasons.includes(reasonId)) {
-        detailWrapper.style.display = 'flex';
-        detailInput.placeholder = placeholders[radio.id];
-        const optionElement = radio.closest('.jaic_option');
-        optionElement.insertAdjacentElement('afterend', detailWrapper);
-
-        const ph = placeholders[reasonId] || '';
-        detailInput.placeholder = ph;
-        detailWrapper.style.display = 'flex';
-
-        const shouldRequire = (reasonId === 'other');
-        detailInput.required = shouldRequire;
-        detailInput.setAttribute('aria-required', shouldRequire ? 'true' : 'false');
-      }
-
-      updateRequirementError();
-    });
+    updateSubmitButton();
   });
 
-  detailInput.addEventListener('input', updateRequirementError);
+  detailInput.addEventListener('input', updateSubmitButton);
 
-  form.addEventListener('submit', (e) => {
-    updateRequirementError();
+  cancelButton.addEventListener('click', () => modal.close());
+  modal.addEventListener('cancel', event => {
+    if (isSubmitting) event.preventDefault();
+  });
+  modal.addEventListener('close', () => {
+    form.reset();
+    detailWrapper.hidden = true;
+    detailInput.required = false;
+    updateSubmitButton();
+    deactivateLink?.focus();
+  });
 
-    if (submitButton.classList.contains('disabled')) {
-      e.preventDefault();
+  form.addEventListener('submit', event => {
+    updateSubmitButton();
+    if (submitButton.disabled) {
+      event.preventDefault();
       return;
     }
 
-    submitButton.classList.add('disabled');
-    cancelButton.classList.add('disabled');
-    form.style.pointerEvents = 'none';
-    submitButton.querySelector('.jaic_text').style.opacity = '0';
-    submitButton.querySelector('.jaic_loader').style.opacity = '1';
+    isSubmitting = true;
+    updateSubmitButton();
+    cancelButton.disabled = true;
+    form.classList.add('jaic_submitting');
+    status.textContent = __('Submitting feedback and deactivating the plugin…', 'jotform-ai-chatbot');
 
+    // Allow the native feedback form to submit to its hidden frame before navigating.
+    const deactivateUrl = deactivateLink.href;
     setTimeout(() => {
-      form.reset();
-      hideDetailInput();
       window.location.href = deactivateUrl;
     }, 1500);
   });
 
-  if (cancelButton) {
-    cancelButton.addEventListener('click', () => {
-      if (form) {
-        form.reset();
-      }
-      document.querySelector('.jaic_modal').style.display = 'none';
-    });
-  }
-
-  hideDetailInput();
-  updateRequirementError();
+  updateSubmitButton();
 });

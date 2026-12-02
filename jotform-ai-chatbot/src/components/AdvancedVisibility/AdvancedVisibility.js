@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 
 import { saveInstallment } from '../../api';
 import {
-  ALL_TEXTS,
+  ALL_TEXTS, DYNAMIC_TEXTS,
   POSITION, SELECTION_OPTIONS, SELECTION_TYPE_LABELS, SELECTION_TYPE_VALUES,
   URL_MATCH_OPTIONS, URL_MATCH_TYPE_LABELS, URL_MATCH_TYPE_VALUES, VISIBILITY_TOGGLE
 } from '../../constants';
@@ -29,22 +29,23 @@ const AdvancedVisibility = () => {
   const [selectedItems, setSelectedItems] = useState(selectedPages);
   const [urlMatchType, setUrlMatchType] = useState(URL_MATCH_TYPE_VALUES.IS);
   const [selectionType, setSelectionType] = useState(SELECTION_TYPE_VALUES.URL);
-  const [isAddDisabled, setIsAddDisabled] = useState(false);
+  const groupLabelId = useId();
+  const groupDescriptionId = useId();
+  const validationErrorId = useId();
+  const modeOptionsRef = useRef(null);
+  const activeMode = selectedItems.active;
+  const rules = selectedItems[activeMode] || [];
+  const isUrlRule = selectionType === SELECTION_TYPE_VALUES.URL;
+  const isDuplicate = rules.some(rule => rule.value === inputValue && rule.type === selectionType && (!isUrlRule || rule.match === urlMatchType));
+  let validationError = '';
 
-  const activeMode = useMemo(() => selectedItems.active, [selectedItems]);
+  if (isUrlRule && isNumericString(inputValue)) {
+    validationError = ALL_TEXTS.VISIBILITY_URL_REQUIRED;
+  } else if (isDuplicate) {
+    validationError = ALL_TEXTS.VISIBILITY_RULE_DUPLICATE;
+  }
 
-  const isDuplicate = useMemo(() => {
-    const currentList = selectedItems[activeMode] || [];
-    return currentList.some(item => item.value === inputValue && item.type === selectionType && (selectionType === SELECTION_TYPE_VALUES.URL ? item.match === urlMatchType : true));
-  }, [selectedItems, activeMode, selectionType, urlMatchType, inputValue]);
-
-  useEffect(() => {
-    if (!inputValue || (selectionType === SELECTION_TYPE_VALUES.URL && isNumericString(inputValue)) || isDuplicate) {
-      setIsAddDisabled(true);
-    } else {
-      setIsAddDisabled(false);
-    }
-  }, [inputValue, selectionType, urlMatchType, selectedItems]);
+  const isAddDisabled = !inputValue.trim() || Boolean(validationError);
 
   useEffectIgnoreFirst(() => {
     const handleSaveWpPageChanges = () => {
@@ -62,7 +63,7 @@ const AdvancedVisibility = () => {
   };
 
   const handleAdd = () => {
-    if (!inputValue || isDuplicate) return;
+    if (isAddDisabled) return;
     setSelectedItems(prev => ({
       ...prev,
       [activeMode]: [
@@ -79,7 +80,16 @@ const AdvancedVisibility = () => {
     saveInstallment('advancedVisibilityAddButton');
   };
 
-  const handleDelete = (index) => {
+  const handleDelete = (index, event) => {
+    const button = event.currentTarget;
+    if (document.activeElement === button) {
+      const row = button.closest('li');
+      const nextFocus = row.nextElementSibling?.querySelector('button')
+        ?? row.previousElementSibling?.querySelector('button')
+        ?? modeOptionsRef.current?.querySelector('input:checked');
+      nextFocus?.focus();
+    }
+
     setSelectedItems(prev => ({ ...prev, [activeMode]: prev[activeMode].filter((_, i) => i !== index) }));
     saveInstallment('advancedVisibilityDeleteButton');
   };
@@ -88,11 +98,17 @@ const AdvancedVisibility = () => {
     <div className='customize-option visibility'>
       <div className='jfpContent-wrapper--customization-title'>
         <div>
-          <h3>{ALL_TEXTS.ADVANCED_VISIBILITY}</h3>
-          <p>{ALL_TEXTS.CHOOSE_WHERE_CHATBOT_WILL_BE_SHOWN_OR_HIDDEN}</p>
+          <h3 id={groupLabelId}>{ALL_TEXTS.ADVANCED_VISIBILITY}</h3>
+          <p id={groupDescriptionId}>{ALL_TEXTS.CHOOSE_WHERE_CHATBOT_WILL_BE_SHOWN_OR_HIDDEN}</p>
         </div>
-        <ul className='jfpContent-wrapper--visibility-selection'>
-          <li>
+        <ul
+          className='jfpContent-wrapper--visibility-selection'
+          role='radiogroup'
+          aria-labelledby={groupLabelId}
+          aria-describedby={groupDescriptionId}
+          ref={modeOptionsRef}
+        >
+          <li role='presentation'>
             <Radio
               size='small'
               name='visibility'
@@ -102,7 +118,7 @@ const AdvancedVisibility = () => {
               onChange={() => handleRadioChange(VISIBILITY_TOGGLE.SHOW_ON.value)}
             />
           </li>
-          <li>
+          <li role='presentation'>
             <Radio
               size='small'
               name='visibility'
@@ -120,7 +136,7 @@ const AdvancedVisibility = () => {
             <div className='visibility-domain'>
               {/* type dropdown */}
               <Dropdown
-                ariaLabel='Visibility rule type'
+                ariaLabel={ALL_TEXTS.VISIBILITY_RULE_TYPE}
                 value={selectionType}
                 onChange={value => {
                   setSelectionType(value);
@@ -133,14 +149,14 @@ const AdvancedVisibility = () => {
               </Dropdown>
             </div>
 
-            {selectionType === SELECTION_TYPE_VALUES.URL ? (
+            {isUrlRule ? (
               <div className='visibility-selector'>
                 {/* match type dropdown */}
                 <Dropdown
                   colorStyle='default'
                   size='small'
                   theme='light'
-                  ariaLabel='URL match type'
+                  ariaLabel={ALL_TEXTS.VISIBILITY_URL_MATCH_TYPE}
                   value={urlMatchType}
                   onChange={value => setUrlMatchType(value)}
                 >
@@ -151,6 +167,9 @@ const AdvancedVisibility = () => {
                 <Input
                   type='text'
                   placeholder={ALL_TEXTS.URL}
+                  aria-label={ALL_TEXTS.URL}
+                  aria-invalid={validationError ? true : undefined}
+                  aria-describedby={validationError ? validationErrorId : undefined}
                   value={inputValue}
                   onChange={e => setInputValue(e.target.value)}
                   style={{ flex: 1 }}
@@ -163,12 +182,12 @@ const AdvancedVisibility = () => {
                 colorStyle='default'
                 size='small'
                 theme='light'
-                ariaLabel='Select Page'
+                ariaLabel={ALL_TEXTS.VISIBILITY_SELECT_PAGE}
                 value={inputValue}
                 onChange={value => setInputValue(value)}
                 style={{ flex: 1 }}
               >
-                <option value=''>Select Page</option>
+                <option value=''>{ALL_TEXTS.VISIBILITY_SELECT_PAGE}</option>
                 {PLATFORM_PAGES.map(page => (
                   <option key={page.value} value={page.value}>{page.text}</option>
                 ))}
@@ -177,45 +196,44 @@ const AdvancedVisibility = () => {
           </div>
           <Button
             startIcon={<IconPlus />}
-            disabled={isAddDisabled}
+            aria-disabled={isAddDisabled}
+            aria-describedby={validationError ? validationErrorId : undefined}
             onClick={handleAdd}
-            aria-label='Add Option to the visibility list'
+            aria-label={ALL_TEXTS.VISIBILITY_ADD_RULE}
           >
             {ALL_TEXTS.ADD}
           </Button>
         </div>
-        {/* selected pages */}
+        <p id={validationErrorId} role='status' className={validationError ? undefined : 'sr-only'}>
+          {validationError}
+        </p>
+        <p className='sr-only' role='status'>{DYNAMIC_TEXTS.VISIBILITY_RULE_COUNT(rules.length)}</p>
         <ul className='condition-wrapper'>
-          {((selectedItems.showOn?.length === 0 && activeMode === VISIBILITY_TOGGLE.SHOW_ON.value)
-            || (selectedItems.hideOn?.length === 0 && activeMode === VISIBILITY_TOGGLE.HIDE_ON.value))
-            && <InfoBox isPublished={isPublished} />}
-          {selectedItems[activeMode]?.map((item, index) => (
-            <li
-              key={item.id}
-              className='condition-chips'
-            >
-              {item.type === SELECTION_TYPE_VALUES.URL ? (
-                <>
-                  <Chip>{SELECTION_TYPE_LABELS.URL}</Chip>{' '}
-                  {item.match === URL_MATCH_TYPE_VALUES.IS ? (
-                    <Chip>{URL_MATCH_TYPE_LABELS.IS}</Chip>
-                  ) : (
-                    <Chip>{URL_MATCH_TYPE_LABELS.STARTS_WITH}</Chip>
-                  )}{' '}
-                  <span className='value'>{item.value}</span>
-                </>
-              ) : (
-                <>
-                  <Chip>{SELECTION_TYPE_LABELS.PAGE}</Chip>{' '}
-                  <span className='value'>
-                    {PLATFORM_PAGES.find(p => p.value === item.value)?.text || item.text}
-                  </span>
-                </>
-              )}
+          {rules.length === 0 && <InfoBox isPublished={isPublished} />}
+          {rules.map((item, index) => {
+            const isUrlItem = item.type === SELECTION_TYPE_VALUES.URL;
+            const matchLabel = item.match === URL_MATCH_TYPE_VALUES.IS
+              ? URL_MATCH_TYPE_LABELS.IS
+              : URL_MATCH_TYPE_LABELS.STARTS_WITH;
+            const itemTitle = isUrlItem
+              ? item.value
+              : PLATFORM_PAGES.find(page => page.value === item.value)?.text || item.text || item.value;
+            const ruleName = isUrlItem ? `${matchLabel} ${itemTitle}` : itemTitle;
 
-              <Button className='delete-btn' startIcon={<IconTrashFilled />} onClick={() => handleDelete(index)} />
-            </li>
-          ))}
+            return (
+              <li key={item.id} className='condition-chips'>
+                <Chip>{isUrlItem ? SELECTION_TYPE_LABELS.URL : SELECTION_TYPE_LABELS.PAGE}</Chip>{' '}
+                {isUrlItem && <Chip>{matchLabel}</Chip>}{' '}
+                <span className='value'>{itemTitle}</span>
+                <Button
+                  className='delete-btn'
+                  startIcon={<IconTrashFilled />}
+                  aria-label={DYNAMIC_TEXTS.REMOVE_VISIBILITY_RULE(ruleName)}
+                  onClick={event => handleDelete(index, event)}
+                />
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

@@ -12,6 +12,7 @@ import PermalinkError from './PermalinkError';
 
 const StoreConnection = ({
   errorCode,
+  onCredentialsChange,
   platformUrl,
   isConnectLoading,
   permalinkStructure,
@@ -20,24 +21,22 @@ const StoreConnection = ({
   previewAgentId
 }) => {
   const consumerKeyRef = useRef('');
-  const consumerSecrefRef = useRef('');
+  const consumerSecretRef = useRef('');
   const [isDisabled, setIsDisabled] = useState(true);
   const showPermalinkError = permalinkStructure === 'Plain';
 
   const handleChange = () => {
     const consumerKey = consumerKeyRef.current?.value;
-    const consumerSecret = consumerSecrefRef.current?.value;
-    if (!consumerKey || !consumerSecret) {
-      setIsDisabled(true);
-    } else {
-      setIsDisabled(false);
-    }
+    const consumerSecret = consumerSecretRef.current?.value;
+    setIsDisabled(!consumerKey || !consumerSecret);
+    if (invalidCredentialsError) onCredentialsChange();
   };
 
-  const handleConnectClick = () => {
+  const handleConnect = event => {
+    event.preventDefault();
     const consumerKey = consumerKeyRef.current?.value;
-    const consumerSecret = consumerSecrefRef.current?.value;
-    if (!consumerKey || !consumerSecret) return;
+    const consumerSecret = consumerSecretRef.current?.value;
+    if (!previewAgentId || isConnectLoading || !consumerKey || !consumerSecret) return;
     setWoocommerceSettings({
       key: consumerKey,
       secret: consumerSecret
@@ -45,7 +44,7 @@ const StoreConnection = ({
   };
 
   return (
-    <>
+    <form onSubmit={handleConnect} aria-label={ALL_TEXTS.WOOCOMMERCE_STORE_SETTINGS}>
       {/* consumer key and secret */}
       <div className='jfpContent-wrapper--settings-options-wrapper-input-wrapper'>
         <div className='jfpContent-wrapper--settings-options-wrapper-input'>
@@ -55,11 +54,13 @@ const StoreConnection = ({
           </div>
           {/* todo: add show/hide key */}
           <Input
-            type='input'
+            type='text'
             ref={consumerKeyRef}
             placeholder={ALL_TEXTS.KEY_PLACEHOLDER}
             onChange={handleChange}
             aria-labelledby='consumerKeyTitle'
+            aria-invalid={invalidCredentialsError || undefined}
+            aria-describedby={invalidCredentialsError ? 'jaic-woocommerce-credentials-error' : undefined}
           />
         </div>
         <div className='jfpContent-wrapper--settings-options-wrapper-input'>
@@ -70,10 +71,12 @@ const StoreConnection = ({
           {/* todo: add show/hide key */}
           <Input
             type='password'
-            ref={consumerSecrefRef}
+            ref={consumerSecretRef}
             placeholder={ALL_TEXTS.SECRET_PLACEHOLDER}
             onChange={handleChange}
             aria-labelledby='consumerSecretTitle'
+            aria-invalid={invalidCredentialsError || undefined}
+            aria-describedby={invalidCredentialsError ? 'jaic-woocommerce-credentials-error' : undefined}
           />
         </div>
       </div>
@@ -89,18 +92,19 @@ const StoreConnection = ({
           className='jfpContent-wrapper--settings-options-connect-btn'
           startIcon={<IconPlus />}
           colorStyle='primary'
-          onClick={handleConnectClick}
+          type='submit'
           disabled={!previewAgentId || isDisabled}
         >
           {ALL_TEXTS.CONNECT}
         </Button>
       </div>
-    </>
+    </form>
   );
 };
 
 StoreConnection.propTypes = {
   errorCode: string.isRequired,
+  onCredentialsChange: func.isRequired,
   setWoocommerceSettings: func.isRequired,
   platformUrl: string.isRequired,
   permalinkStructure: string.isRequired,

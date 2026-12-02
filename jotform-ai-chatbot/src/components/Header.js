@@ -71,7 +71,7 @@ const Header = ({ publishAgent, unpublishAgent }) => {
   if (!buttonWrappeRoot || !previewAgentId) return null;
 
   return createPortal(
-    <div className='chatbot-header-cta-cont' role='toolbar' aria-label='Chatbot Actions'>
+    <div className='chatbot-header-cta-cont' role='group' aria-label='Chatbot Actions'>
       {/* go to jotform button */}
       {step !== STEPS.CONVERSATIONS && (
         <Button

@@ -39,10 +39,7 @@
   margin: 0 0 4px;
 }
 .jaic-website-widgets-banner .jaic-website-widgets-banner--title span {
-  background: var(--Launch-Gradient, linear-gradient(98deg, #ff3a82 32.8%, #fea16e 181.47%));
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #a9184f;
 }
 .jaic-website-widgets-banner .jaic-website-widgets-banner--description {
   color: #343c6a;
@@ -65,23 +62,39 @@
   justify-content: center;
   align-items: center;
   width: max-content;
-  height: 32px;
+  min-height: 32px;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
   min-width: 80px;
   padding: 0 12px;
   border-radius: 4px;
   font-weight: 500;
   font-size: 12px;
   color: #fff;
-  background: #ff2977;
+  background: #bd1a56;
   text-decoration: none;
   transition: 0.15s all;
   border: none;
 }
 .jaic-website-widgets-banner .jaic-website-widgets-banner--button:hover {
-  background: #f41252;
+  background: #a9184f;
   color: #fff;
   border: none;
 }
+.jaic-website-widgets-banner .jaic-website-widgets-banner--button:focus-visible {
+  outline: 2px solid #0a1551;
+  outline-offset: 2px;
+}
+
+.jaic-website-widgets-banner .notice-dismiss:focus-visible {
+  outline: 2px solid var(--jfv-keyboard-focus-color, #0058a8);
+  outline-offset: -2px;
+  border-radius: 4px;
+  box-shadow: none;
+  background-color: #f3f3fe;
+}
+
 @media screen and (max-width: 1024px) {
   .jaic-website-widgets-banner .jaic-website-widgets-banner--image {
     max-width: 320px;

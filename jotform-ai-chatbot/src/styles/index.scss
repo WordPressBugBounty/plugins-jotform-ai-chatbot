@@ -12,12 +12,14 @@
   --jfv-blue-400: #09f;
   --jfv-blue-500: #0075e3;
   --jfv-blue-600: #0066c3;
+  --jfv-keyboard-focus-color: #0058a8;
   --jfv-green-100: #edfed1;
   --jfv-green-200: #cbfb7b;
   --jfv-green-300: #a8eb38;
   --jfv-green-400: #7fca00;
   --jfv-green-500: #64b200;
   --jfv-green-600: #529300;
+  --jfv-green-700: #3a6900;
   --jfv-yellow-100: #fff5d2;
   --jfv-yellow-200: #ffdc7b;
   --jfv-yellow-300: #ffc42c;
@@ -195,6 +197,20 @@
   box-shadow: none;
 }
 
+.jfRadio--checkmark:has(input:focus-visible),
+.jfCheckbox--checkmark:has(input:focus-visible) {
+  outline: 2px solid var(--jfv-blue-600);
+  outline-offset: 2px;
+}
+
+.jfRadio--checkmark {
+  border-radius: 50%;
+}
+
+.jfCheckbox--checkmark {
+  border-radius: 4px;
+}
+
 .jfpChatbot-container input[type="checkbox"],
 .jfpChatbot-container input[type="radio"] {
   margin: 0;
@@ -259,6 +275,12 @@
 //RESET DEFAULT STYLES END
 
 #agent-preview-root {
+  .ai-agent-chat-avatar:focus-visible {
+    // The preview is scaled to 75%, so keep at least 2px visible on screen.
+    outline: 3px solid var(--jfv-keyboard-focus-color);
+    outline-offset: 2px;
+  }
+
   &[data-layout="extended"] .chat-button-variant-new-3 .__chat-wrapper {
     animation: none;
     transform: translateY(0);
@@ -496,6 +518,10 @@
             gap: 8px;
             cursor: pointer;
             transition: 0.15s all;
+            &:focus-visible {
+              outline: 2px solid var(--jfv-blue-600);
+              outline-offset: -2px;
+            }
             &.isActive {
               border: 1px solid var(--jfv-blue-500);
               background-color: #77cfff20;
@@ -510,7 +536,7 @@
               font-size: 10px;
               line-height: 16px;
               letter-spacing: 0.1px;
-              color: var(--jfv-navy-300);
+              color: var(--jfv-navy-400);
             }
             &-img {
               width: 40px;
@@ -540,7 +566,7 @@
               letter-spacing: -0.084px;
             }
             &-message {
-              color: var(--jfv-navy-300);
+              color: var(--jfv-navy-400);
               font-size: 12px;
               line-height: 16px;
               text-align: left;
@@ -551,7 +577,7 @@
             }
           }
           &-empty {
-            color: #0085de;
+            color: var(--jfv-blue-600);
             background-color: #cbeaff;
             padding: 12px;
             font-size: 12px;
@@ -592,6 +618,10 @@
             border-radius: 16px;
             overflow-y: scroll;
             margin-inline-end: 8px;
+            &:focus-visible {
+              outline: 2px solid var(--jfv-keyboard-focus-color);
+              outline-offset: -2px;
+            }
             @media screen and (max-width: 1280px) {
               padding: 16px 32px 0;
             }
@@ -635,8 +665,9 @@
                 &:hover {
                   background-color: #e8e8f2;
                 }
-                &:focus {
-                  outline: none;
+                &:focus-visible {
+                  outline: 2px solid var(--jfv-blue-600);
+                  outline-offset: -2px;
                   box-shadow: none;
                 }
                 @media screen and (max-width: 768px) {
@@ -655,9 +686,23 @@
               }
             }
           }
+          &-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+          }
           &-box {
             display: flex;
             flex-direction: column;
+            margin: 0;
+            &:focus-visible {
+              outline: 0;
+              .jfpContent-wrapper--conversations-chats-message {
+                border-radius: 4px;
+                outline: 2px solid var(--jfv-keyboard-focus-color);
+                outline-offset: 3px;
+              }
+            }
             &:last-child {
               margin-bottom: 32px;
             }
@@ -886,7 +931,7 @@
             }
           }
           &-empty {
-            color: #0085de;
+            color: var(--jfv-blue-600);
             background-color: #cbeaff;
             padding: 12px;
             font-size: 12px;
@@ -1002,7 +1047,7 @@
                 }
               }
               &-message {
-                color: var(--jfv-navy-300);
+                color: var(--jfv-navy-400);
                 font-size: 12px;
                 line-height: 16px;
                 strong {
@@ -1098,7 +1143,7 @@
                   letter-spacing: -0.084px;
                 }
                 p {
-                  color: var(--jfv-navy-300);
+                  color: var(--jfv-navy-400);
                   font-size: 14px;
                   line-height: 16px;
                   letter-spacing: -0.084px;
@@ -1127,10 +1172,6 @@
               display: flex;
               flex-direction: column;
               gap: 8px;
-              &.isDisabled {
-                opacity: 0.4;
-                pointer-events: none;
-              }
             }
             &-select {
               display: flex;
@@ -1229,6 +1270,10 @@
       height: 640px;
     }
   }
+  :where(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin: 6px;
+  }
+
   .jfpContent-wrapper {
     flex: 1;
     z-index: 3;
@@ -1273,6 +1318,17 @@
     @media screen and (max-width: 1024px) {
       padding: 8px 24px 24px;
     }
+    &--main-tabpanel {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      border-radius: 8px;
+      &:focus-visible {
+        outline: 2px solid var(--jfv-blue-600);
+        outline-offset: 2px;
+      }
+    }
     &--main-tabs {
       width: 100%;
       padding: 32px 0;
@@ -1306,13 +1362,15 @@
         @media screen and (max-width: 768px), screen and (min-width: 1024px) and (max-width: 1280px) {
           display: grid;
           gap: 8px;
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-auto-rows: max-content;
         }
       }
       &-button {
         flex: 1;
-        color: var(--jfv-navy-300);
+        min-width: 0;
+        overflow-wrap: anywhere;
+        color: var(--jfv-navy-400);
         background-color: transparent;
         font-size: 14px;
         font-weight: 500;
@@ -1324,6 +1382,10 @@
         position: relative;
         z-index: 1;
         transition: 0.3s all;
+        &:focus-visible {
+          outline: 2px solid var(--jfv-blue-600);
+          outline-offset: -2px;
+        }
         &.isActive {
           color: var(--jfv-navy-700);
         }
@@ -1355,7 +1417,7 @@
     }
     &--tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       justify-content: start;
       align-items: center;
       gap: 4px;
@@ -1379,7 +1441,10 @@
         z-index: 0;
       }
       .tab-button {
-        height: 36px;
+        min-height: 36px;
+        min-width: 0;
+        padding: 4px;
+        overflow-wrap: anywhere;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -1389,12 +1454,15 @@
         background-color: transparent;
         border: none;
         cursor: pointer;
-        color: var(--jfv-navy-300);
-        white-space: nowrap;
+        color: var(--jfv-navy-400);
         border-radius: 4px;
         transition: 0.3s color;
         position: relative;
         z-index: 1;
+        &:focus-visible {
+          outline: 2px solid var(--jfv-blue-600);
+          outline-offset: -2px;
+        }
         &.isActive {
           font-weight: 500;
         }
@@ -1403,7 +1471,7 @@
           color: var(--jfv-navy-700);
         }
         @media screen and (max-width: 480px) {
-          height: 32px;
+          min-height: 32px;
           font-size: 12px;
           line-height: 16px;
         }
@@ -1411,6 +1479,11 @@
     }
     &--select-agent {
       width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 4px;
+      scroll-padding-block: 4px;
+      border: 0;
       max-height: 288px;
       height: 100%;
       display: flex;
@@ -1432,7 +1505,10 @@
       padding: 0 12px 24px 2px;
       margin: 0 -2px auto;
       @media screen and (min-width: 1024px) {
-        padding: 0 12px 40px 2px;
+        padding-block: 4px 40px;
+        padding-inline: 4px 12px;
+        margin-block-start: -4px;
+        margin-inline-start: -4px;
         overflow-y: scroll;
         @include only-firefox {
           scrollbar-width: thin;
@@ -1573,6 +1649,10 @@
         grid-template-columns: repeat(3, 1fr);
       }
       .avatar-button {
+        &:focus-visible {
+          outline: 2px solid var(--jfv-navy-700);
+          outline-offset: -2px;
+        }
         border: 0;
         border-radius: 4px;
         background: var(--jfv-navy-75);
@@ -1607,7 +1687,7 @@
           align-items: flex-end;
           padding-bottom: 5px;
           span {
-            background-color: var(--jfv-blue-400);
+            background-color: var(--jfv-blue-600);
             color: var(--jfv-white);
             font-size: 10px;
             line-height: 18px;
@@ -1708,7 +1788,10 @@
       padding: 0 12px 24px 2px;
       margin: 0 -2px auto;
       @media screen and (min-width: 1024px) {
-        padding: 0 12px 40px 2px;
+        padding-block: 4px 40px;
+        padding-inline: 4px 12px;
+        margin-block-start: -4px;
+        margin-inline-start: -4px;
         overflow-y: scroll;
         @include only-firefox {
           scrollbar-width: thin;
@@ -2000,23 +2083,31 @@
                 width: 100%;
                 display: flex;
                 align-items: center;
+
+                :is(.jfDropdown, .jfInput):focus-within {
+                  z-index: 1;
+                }
+
                 .jfDropdown {
-                  margin-right: 0;
+                  margin-inline-end: 0;
                   min-width: 120px;
                   width: max-content;
                   background-color: var(--jfv-navy-25) !important;
-                  border-top-right-radius: unset !important;
-                  border-bottom-right-radius: unset !important;
+                  border-start-end-radius: 0 !important;
+                  border-end-end-radius: 0 !important;
                   @media screen and (max-width: 480px) {
                     min-width: 64px;
                   }
                 }
                 .jfInput {
-                  border-top-left-radius: unset !important;
-                  border-bottom-left-radius: unset !important;
+                  border-start-start-radius: 0;
+                  border-end-start-radius: 0;
                 }
               }
               .jfButton {
+                @media screen and (min-width: 481px) and (max-width: 768px) {
+                  @include icon-button-focus(inset 0 0 0 4px var(--jfv-white));
+                }
                 @media screen and (max-width: 768px) {
                   &--text {
                     display: none;
@@ -2068,7 +2159,7 @@
                   line-height: 20px;
                   letter-spacing: -0.084px;
                   padding: 2px 12px;
-                  color: var(--jfv-navy-300);
+                  color: var(--jfv-navy-400);
                   background-color: #f3f3fe;
                   border: 1px solid #e3e5f5;
                   border-radius: 4px;
@@ -2208,9 +2299,6 @@
             color: var(--jfv-red-500);
             text-decoration-color: var(--jfv-red-500);
           }
-          &:focus {
-            outline: none;
-          }
         }
       }
     }
@@ -2218,7 +2306,10 @@
       flex: 1;
       padding: 0 12px 24px 2px;
       @media screen and (min-width: 1024px) {
-        padding: 0 12px 40px 2px;
+        padding-block: 4px 40px;
+        padding-inline: 4px 12px;
+        margin-block-start: -4px;
+        margin-inline-start: -2px;
         overflow-y: scroll;
         @include only-firefox {
           scrollbar-width: thin;
@@ -2239,7 +2330,8 @@
           letter-spacing: -0.176px;
           width: 100%;
         }
-        li {
+        .theme-swatch {
+          position: relative;
           width: 51px;
           height: 48px;
           border-radius: 3px;
@@ -2266,10 +2358,14 @@
             }
           }
           &.isSelected {
-            outline: 2px solid var(--jfv-blue-400);
+            outline: 2px solid var(--jfv-blue-600);
+          }
+          &:focus-within {
+            outline: 2px solid var(--jfv-navy-700);
+            outline-offset: 2px;
           }
           @media (hover: hover) {
-            &:hover {
+            &:hover:not(:focus-within) {
               border-color: var(--jfv-blue-400);
               outline: 3px solid rgba(119, 207, 255, 0.5);
             }
@@ -2494,11 +2590,11 @@
       overflow-y: scroll;
       height: 100%;
       flex: 1;
-      padding: 2px 12px 40px;
-      margin: -2px -2px auto -12px;
+      padding: 4px 12px 40px;
+      margin: -4px -2px auto -12px;
       @media screen and (max-width: 1024px) {
-        padding: 2px 12px 24px;
-        margin: -2px -12px auto -12px;
+        padding: 4px 12px 24px;
+        margin: -4px -12px auto -12px;
       }
       @include only-firefox {
         scrollbar-width: thin;
@@ -2628,7 +2724,7 @@
             text-align: center;
           }
           &-link {
-            color: var(--jfv-blue-500);
+            color: var(--jfv-blue-600);
             text-decoration: underline;
             cursor: pointer;
           }
@@ -2856,15 +2952,25 @@
   }
   .introduction {
     flex: 1;
-
     display: flex;
     align-items: center;
     max-width: 440px;
     video {
-      display: flex;
+      display: block;
+      width: 100%;
       clip-path: inset(1px);
-      background-color: transparent;
+    }
+    &--playback {
+      width: 100%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
       transform: translateX(-40px) scale(1.15);
+      &:focus-visible {
+        outline: 2px solid var(--jfv-keyboard-focus-color);
+        outline-offset: -2px;
+      }
     }
     @media screen and (max-width: 1024px) {
       margin-block: -24px;
@@ -2913,9 +3019,10 @@
     &:hover {
       background-color: #e8e8f2;
     }
-    &:focus {
-      outline: none;
-      box-shadow: none;
+    &:focus-visible {
+      outline: 2px solid var(--jfv-blue-600);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px var(--jfv-white);
     }
   }
 }
@@ -3103,6 +3210,10 @@ header.jotform-ai-chatbot-header [id*="notice"] {
       width: 180px;
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
       animation: shimmer 1.5s infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
     }
   }
 
@@ -3152,6 +3263,11 @@ header.jotform-ai-chatbot-header [id*="notice"] {
     }
     &:hover {
       background-color: var(--jfv-navy-10);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--jfv-blue-600);
+      outline-offset: -2px;
     }
   }
 

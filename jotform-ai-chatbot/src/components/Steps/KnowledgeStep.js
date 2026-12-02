@@ -36,9 +36,10 @@ const KnowledgeStep = () => {
     ACTION_CREATORS.editMaterial(previewAgentId, materialId, updatedMaterialData, PROVIDER_API_KEY)
   );
 
-  const handleDelete = materialId => {
-    dispatch(ACTION_CREATORS.removeMaterial(previewAgentId, materialId, PROVIDER_API_KEY));
-  };
+  const handleDelete = materialId => waitForRequest(
+    dispatch,
+    ACTION_CREATORS.removeMaterial(previewAgentId, materialId, PROVIDER_API_KEY)
+  );
 
   const handleBulkDelete = materialIds => {
     dispatch(ACTION_CREATORS.removeMaterials(previewAgentId, materialIds, PROVIDER_API_KEY));

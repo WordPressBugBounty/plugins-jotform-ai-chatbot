@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { func, number } from 'prop-types';
+import React, { useRef, useState } from 'react';
+import { bool, func, number } from 'prop-types';
 
 import '../styles/connectionRecovery.scss';
 
@@ -7,9 +7,13 @@ import { ALL_TEXTS } from '../constants';
 import Button from './UI/Button';
 import { IconExclamationTriangle } from './UI/Icon';
 
-const ConnectionRecovery = ({ error, onRetry, onDisconnect }) => {
+const ConnectionRecovery = ({
+  error, isRetrying, onRetry, onDisconnect
+}) => {
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [disconnectFailed, setDisconnectFailed] = useState(false);
+  const [retriedError, setRetriedError] = useState(null);
+  const retryRequested = useRef(false);
   const canReplace = [403, 404, 409].includes(error);
   let message = ALL_TEXTS.CONNECTED_AGENT_LOAD_ERROR;
   if ([401, 403].includes(error)) {
@@ -17,6 +21,17 @@ const ConnectionRecovery = ({ error, onRetry, onDisconnect }) => {
   } else if ([404, 409].includes(error)) {
     message = ALL_TEXTS.CONNECTED_AGENT_UNAVAILABLE;
   }
+
+  const retry = async () => {
+    if (retryRequested.current || isRetrying || isDisconnecting) return;
+    retryRequested.current = true;
+    setRetriedError(error);
+    try {
+      await onRetry();
+    } finally {
+      retryRequested.current = false;
+    }
+  };
 
   const disconnect = async () => {
     setIsDisconnecting(true);
@@ -39,9 +54,20 @@ const ConnectionRecovery = ({ error, onRetry, onDisconnect }) => {
       </div>
       {canReplace && <p className='connection-recovery__help'>{ALL_TEXTS.REPLACE_CHATBOT_DESCRIPTION}</p>}
       {disconnectFailed && <p className='connection-recovery__error' role='alert'>{ALL_TEXTS.DISCONNECT_CHATBOT_ERROR}</p>}
+      <span className='sr-only' role='status'>
+        {isRetrying ? ALL_TEXTS.RETRYING_CONNECTION : retriedError === error && message}
+      </span>
       <div className='connection-recovery__actions'>
-        {canReplace && <Button onClick={disconnect} loader={isDisconnecting}>{ALL_TEXTS.SET_UP_ANOTHER_CHATBOT}</Button>}
-        <Button onClick={onRetry} variant={canReplace ? 'outline' : 'default'} colorStyle={canReplace ? 'secondary' : 'primary'} disabled={isDisconnecting}>
+        {canReplace && <Button onClick={disconnect} disabled={isRetrying} loader={isDisconnecting}>{ALL_TEXTS.SET_UP_ANOTHER_CHATBOT}</Button>}
+        <Button
+          className='connection-recovery__retry'
+          onClick={retry}
+          variant={canReplace ? 'outline' : 'default'}
+          colorStyle={canReplace ? 'secondary' : 'primary'}
+          disabled={isDisconnecting}
+          aria-disabled={isRetrying || undefined}
+          endIcon={isRetrying ? <span className='create-page-loading--spinner xsmall' /> : undefined}
+        >
           {ALL_TEXTS.RETRY_CONNECTION}
         </Button>
       </div>
@@ -50,6 +76,11 @@ const ConnectionRecovery = ({ error, onRetry, onDisconnect }) => {
   );
 };
 
-ConnectionRecovery.propTypes = { error: number.isRequired, onRetry: func.isRequired, onDisconnect: func.isRequired };
+ConnectionRecovery.propTypes = {
+  error: number.isRequired,
+  isRetrying: bool.isRequired,
+  onRetry: func.isRequired,
+  onDisconnect: func.isRequired
+};
 
 export default ConnectionRecovery;

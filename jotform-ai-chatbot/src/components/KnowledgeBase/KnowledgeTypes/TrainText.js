@@ -1,8 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { bool, func, object } from 'prop-types';
 
 import { ALL_TEXTS, TRAIN_TYPES } from '../../../constants';
-import { getNonValidInputs } from '../../../utils';
 import Button from '../../UI/Button.js';
 import Input from '../../UI/Input.js';
 import Textarea from '../../UI/Textarea.js';
@@ -13,29 +12,33 @@ const TrainText = ({
   isLoading,
   editingMaterial
 }) => {
+  const formId = useId();
+  const titleId = `${formId}-title`;
+  const dataId = `${formId}-data`;
   const inputRef = useRef(null);
-  const [inputValidation, setInputValidation] = useState([]);
+  const [isInvalid, setIsInvalid] = useState(false);
   const [changedMaterialData, setChangedMaterialData] = useState({});
 
   const handleMaterialDataChange = e => {
-    const { id, value } = e.target;
-    setChangedMaterialData({ ...changedMaterialData, [id]: value });
+    const { name, value } = e.target;
+    setChangedMaterialData({ ...changedMaterialData, [name]: value });
+    if (name === 'data') setIsInvalid(false);
   };
   const isEditingMode = !!editingMaterial;
 
   const validateAndSend = () => {
-    // TODO: show warning message
-    if (inputRef.current?.value?.trim() === '') return;
-    if (inputRef.current) {
-      setInputValidation(getNonValidInputs(inputRef.current.value, 'text'));
-      if (inputValidation.length === 0) {
-        return handleSave({
-          type: 'TEXT',
-          ...changedMaterialData,
-          ...(isEditingMode && { status: editingMaterial?.status === 'ACTION_REQUIRED' ? 'PROCESSED' : editingMaterial?.status })
-        });
-      }
+    if (isLoading) return;
+    const isEmpty = !inputRef.current.value.trim();
+    setIsInvalid(isEmpty);
+    if (isEmpty) {
+      inputRef.current.focus();
+      return;
     }
+    handleSave({
+      type: 'TEXT',
+      ...changedMaterialData,
+      ...(isEditingMode && { status: editingMaterial?.status === 'ACTION_REQUIRED' ? 'PROCESSED' : editingMaterial?.status })
+    });
   };
 
   const inputMaxLength = document.location.href.indexOf('icLimits') > -1 ? 250000 : 10000; // a small hack for our own training data
@@ -44,9 +47,10 @@ const TrainText = ({
     <div className='jfMaterialEditor--container'>
       <div className='jfMaterialEditor--inner'>
         {isEditingMode && (
-          <LabelWrapperItem heading='Title' desc=''>
+          <LabelWrapperItem heading={ALL_TEXTS.MATERIAL_TITLE} fieldId={titleId}>
             <Input
-              id='title'
+              id={titleId}
+              name='title'
               onChange={handleMaterialDataChange}
               defaultValue={editingMaterial?.title || TRAIN_TYPES.TEXT.name}
             />
@@ -56,18 +60,25 @@ const TrainText = ({
         <LabelWrapperItem
           heading={ALL_TEXTS.INFORMATION_FOR_YOUR_CHATBOT}
           desc={ALL_TEXTS.ENTER_ACCURATE_INFO_YOUR_AI_CAN_USE_AS_ANSWERS}
+          fieldId={dataId}
         >
           <Textarea
-            id='data'
+            id={dataId}
+            name='data'
+            required
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={[`${dataId}-description`, isInvalid && `${dataId}-error`].filter(Boolean).join(' ')}
             onChange={handleMaterialDataChange}
             size='medium'
             defaultValue={editingMaterial?.data}
             placeholder={ALL_TEXTS.COMPANY_OVERVIEW}
             style={{ height: '140px' }}
-            // colorStyle={inputValidation.includes('text') ? 'error' : 'default'}
             maxLength={inputMaxLength}
             ref={inputRef}
           />
+          <p id={`${dataId}-error`} role='alert' className={isInvalid ? 'jfMaterialEditor--field-error' : 'sr-only'}>
+            {isInvalid && ALL_TEXTS.FIELD_REQUIRED}
+          </p>
         </LabelWrapperItem>
 
       </div>

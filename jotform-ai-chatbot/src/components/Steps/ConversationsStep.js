@@ -34,6 +34,8 @@ const ConversationsStep = () => {
   } = conversations;
 
   const containerRef = useRef(null);
+  const historyRef = useRef(null);
+  const focusHistoryOnSelection = useRef(false);
 
   const [currentConversationId, setCurrentConversationId] = useState('');
 
@@ -51,9 +53,10 @@ const ConversationsStep = () => {
   }, []);
 
   useEffect(() => {
-    if (!conversationItems.length) return;
-    setCurrentConversationId(conversationItems[0].id);
-  }, [conversationItems, chatItems]);
+    setCurrentConversationId(currentId => (
+      conversationItems.some(item => item.id === currentId) ? currentId : conversationItems[0]?.id ?? ''
+    ));
+  }, [conversationItems]);
 
   // fetch conversations
   const getConversations = useCallback(() => {
@@ -84,19 +87,30 @@ const ConversationsStep = () => {
     getChats();
   }, [conversationItems]);
 
-  const handleConversationClick = id => {
+  useEffect(() => {
+    const history = historyRef.current;
+    if (!history) return;
+    history.scrollTop = 0;
+    if (focusHistoryOnSelection.current) {
+      focusHistoryOnSelection.current = false;
+      history.focus();
+    }
+  }, [currentConversationId]);
+
+  const handleConversationClick = (id, fromKeyboard) => {
+    if (id === currentConversationId) {
+      if (fromKeyboard) historyRef.current?.focus();
+      return;
+    }
+    focusHistoryOnSelection.current = fromKeyboard;
     setCurrentConversationId(id);
   };
 
   const currentConversation = conversationItems.find(item => item.id === currentConversationId);
+  const currentChat = chatItems[currentConversationId];
   const { name: currentChatName } = getConversationDetails(currentConversation);
 
-  const handleSeeConversationClick = async e => {
-    e.preventDefault();
-    saveInstallment('seeConversationOnJotformButton');
-    await awaitFor(1000);
-    window.open(e.target?.href, '_blank');
-  };
+  const handleSeeConversationClick = () => saveInstallment('seeConversationOnJotformButton');
 
   const conversationCount = useMemo(() => {
     const agent = existingAgents.find(item => item.uuid === previewAgentId);
@@ -110,8 +124,10 @@ const ConversationsStep = () => {
     <div className='jfpContent-wrapper--conversations'>
       <div className='jfpContent-wrapper--conversations-users'>
         <div className='jfpContent-wrapper--conversations-users-title'>
-          <h2 className='jfpContent-wrapper--conversations-users-title-content' aria-hidden='true'>{ALL_TEXTS.CONVERSATIONS}</h2>
-          <span className='jfpContent-wrapper--conversations-users-title-counter'>{DYNAMIC_TEXTS.SHOWING_OF_CONVERSATIONS(conversationItems.length, conversationCount)}</span>
+          <h2 className='jfpContent-wrapper--conversations-users-title-content'>{ALL_TEXTS.CONVERSATIONS}</h2>
+          <span className='jfpContent-wrapper--conversations-users-title-counter' role='status' aria-atomic='true'>
+            {DYNAMIC_TEXTS.SHOWING_OF_CONVERSATIONS(conversationItems.length, conversationCount)}
+          </span>
         </div>
         <Conversations
           ref={containerRef}
@@ -149,7 +165,7 @@ const ConversationsStep = () => {
               </>
             )}
         </div>
-        <ChatHistory chat={chatItems[currentConversationId]} conversation={currentConversation} />
+        <ChatHistory ref={historyRef} chat={currentChat} conversation={currentConversation} loading={chats.loading && !currentChat} />
       </div>
     </div>
 

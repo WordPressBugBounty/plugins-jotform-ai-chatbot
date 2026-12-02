@@ -9,3 +9,11 @@
     @content;
   }
 }
+
+@mixin icon-button-focus($inner-shadow: none) {
+  &:focus-visible {
+    outline: 2px solid var(--jfv-keyboard-focus-color);
+    outline-offset: -2px;
+    box-shadow: $inner-shadow;
+  }
+}

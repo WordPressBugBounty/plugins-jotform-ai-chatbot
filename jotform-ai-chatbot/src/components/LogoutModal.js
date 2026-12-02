@@ -5,7 +5,7 @@ import { saveInstallment } from '../api';
 import { ALL_TEXTS } from '../constants';
 import Button from './UI/Button';
 import { IconExclamationCircleFilled, IconXmarkCircle } from './UI/Icon';
-import Modal from './UI/Modal';
+import Modal, { ModalDescription, ModalTitle } from './UI/Modal';
 
 const LogoutModal = ({
   isOpen,
@@ -23,18 +23,16 @@ const LogoutModal = ({
     <Modal
       open={isOpen}
       onClose={onCloseClick}
-      aria-labelledby='logoutDialogTitle'
-      // ariaLabel={ALL_TEXTS.LOGOUT_DIALOG_TITLE}
       size='small'
     >
       <div className='jfModal--title'>
         <div className='jfModal--title-icon jfModal--title-icon-error' aria-hidden='true'>
           <IconXmarkCircle />
         </div>
-        <h2 id='logoutDialogTitle'>{ALL_TEXTS.LOGOUT_DIALOG_TITLE}</h2>
-        <p style={{ marginBottom: 0 }}>
+        <ModalTitle>{ALL_TEXTS.LOGOUT_DIALOG_TITLE}</ModalTitle>
+        <ModalDescription style={{ marginBottom: 0 }}>
           {ALL_TEXTS.LOGOUT_DIALOG_DESC}
-        </p>
+        </ModalDescription>
         <div className='jfModal--title-info'>
           <IconExclamationCircleFilled className='jfModal--title-info-icon' aria-hidden='true' />
           <p>{ALL_TEXTS.LOGOUT_DIALOG_INFO}</p>
