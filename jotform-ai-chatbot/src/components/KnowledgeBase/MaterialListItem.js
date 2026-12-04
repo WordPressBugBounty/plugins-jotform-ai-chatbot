@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import classnames from 'classnames';
 import get from 'lodash/get';
-import { func, object, string } from 'prop-types';
+import {
+  bool, func, object, string
+} from 'prop-types';
 
 import '../../styles/material-list.scss';
 
@@ -72,6 +74,7 @@ const getMaterialContent = material => {
 
 const MaterialListItem = ({
   material,
+  isAutoTraining = false,
   onEditClick,
   onDeleteClick
 }) => {
@@ -156,9 +159,12 @@ const MaterialListItem = ({
             {icon || <IconAnnotationInfoFilled />}
           </div>
           <div className='jfMaterialList--item-content-title-text'>
-            <strong>
-              {materialTitle}
-            </strong>
+            <div className='jfMaterialList--item-heading'>
+              <strong>{materialTitle}</strong>
+              {isAutoTraining && (
+                <span className='jfMaterialList--item-auto-train'>{ALL_TEXTS.TRAINING_AUTO_TRAIN}</span>
+              )}
+            </div>
             {(type === 'DOCUMENT' || type === 'URL') && (
             <span>
               {materialURL}
@@ -229,6 +235,7 @@ export default MaterialListItem;
 
 MaterialListItem.propTypes = {
   material: object,
+  isAutoTraining: bool,
   type: string,
   onEditClick: func,
   onDeleteClick: func

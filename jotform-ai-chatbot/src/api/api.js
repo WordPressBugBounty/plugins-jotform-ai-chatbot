@@ -54,7 +54,12 @@ export const interactWithPlatform = params => {
   return platformLayer.post('', formData);
 };
 
-export const saveAgentId = agentId => interactWithPlatform({ key: 'agentId', value: agentId, action: 'update' });
+export const saveAgentId = (agentId, autoTraining) => interactWithPlatform({
+  key: 'agentId',
+  value: agentId,
+  action: 'update',
+  ...(autoTraining && { autoTraining: JSON.stringify(autoTraining) })
+});
 
 export const updateAgent = (agentId, params, apiKey = '') => {
   const url = addApiKeyToUrl(`ai-agent-builder/agents/${agentId}`, apiKey);

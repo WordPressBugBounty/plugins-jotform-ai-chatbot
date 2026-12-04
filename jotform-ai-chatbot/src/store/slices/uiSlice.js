@@ -24,6 +24,8 @@ export const uiInitialState = {
   isInitialLoading: true,
   isLimitDialogVisible: false,
   tryGetPlatformAgentOnce: false,
+  pendingTrainingConnection: null,
+  trainingSetupError: null,
   errorMessage: '',
   activeSettingsTab: SETTINGS_TABS.GENERAL,
   showUnauthorizedUserError: false,
@@ -61,7 +63,7 @@ export const uiReducer = (state = uiInitialState, action = {}) => {
       };
 
     case USE_PLATFORM_AGENT.REQUEST:
-      return { ...state, isUseAgentLoading: true };
+      return { ...state, isUseAgentLoading: true, trainingSetupError: null };
 
     case USE_PLATFORM_AGENT.SUCCESS:
     case GET_PLATFORM_AGENT.SUCCESS:
@@ -76,6 +78,7 @@ export const uiReducer = (state = uiInitialState, action = {}) => {
           step: action.meta?.isSettingsPage ? STEPS.SETTINGS : STEPS.USECASE_SELECTION,
           isUseAgentLoading: false,
           isInitialLoading: false,
+          pendingTrainingConnection: null,
           platformAgentError: null
         };
       }
@@ -86,21 +89,30 @@ export const uiReducer = (state = uiInitialState, action = {}) => {
         isLimitDialogVisible: false,
         isUseAgentLoading: false,
         isInitialLoading: false,
+        pendingTrainingConnection: null,
         platformAgentError: null
       };
 
     case USE_PLATFORM_AGENT.ERROR:
-      const { tryOnce = false, result } = action.payload;
+      const { tryOnce = false, result, autoTraining } = action.payload;
 
       // for enterprise teams data user
       // todo: ideally responseCode should be 401
       const showUnauthorizedUserError = result?.data?.responseCode === 500 && result?.data?.content === 'Unauthorized Access';
+      const pendingTrainingConnection = tryOnce && autoTraining && result?.trainingAgentId
+        ? { autoTraining, agentId: result.trainingAgentId }
+        : null;
+      const trainingErrorType = result?.trainingValidationFailed ? 'validation' : 'connection';
 
       return {
         ...state,
         errorMessage: action.payload.result?.message,
         isUseAgentLoading: false,
-        tryGetPlatformAgentOnce: tryOnce,
+        tryGetPlatformAgentOnce: autoTraining ? Boolean(pendingTrainingConnection) : tryOnce,
+        trainingSetupError: autoTraining && !pendingTrainingConnection && !showUnauthorizedUserError
+          ? trainingErrorType
+          : null,
+        pendingTrainingConnection,
         showUnauthorizedUserError
       };
 
@@ -125,6 +137,8 @@ export const uiReducer = (state = uiInitialState, action = {}) => {
         platformAgentError: null,
         isInitialLoading: false,
         tryGetPlatformAgentOnce: false,
+        pendingTrainingConnection: null,
+        trainingSetupError: null,
         showUnauthorizedUserError: false
       };
 
@@ -138,6 +152,8 @@ export const uiReducer = (state = uiInitialState, action = {}) => {
       return {
         ...state,
         step: STEPS.INITIAL,
+        pendingTrainingConnection: null,
+        trainingSetupError: null,
         platformAgentError: null
       };
 
@@ -199,9 +215,9 @@ export const uiActionCreators = {
     meta: { isSettingsPage: isSettingsPage() }
   }),
 
-  usePlatformAgentError: (result, { tryOnce }) => ({
+  usePlatformAgentError: (result, { tryOnce, autoTraining } = {}) => ({
     type: USE_PLATFORM_AGENT.ERROR,
-    payload: { result, tryOnce }
+    payload: { result, tryOnce, autoTraining }
   }),
 
   getPlatformAgentRequest: () => ({

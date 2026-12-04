@@ -2,9 +2,11 @@ import React, { useEffect } from 'react';
 
 import { saveInstallment } from '../../api';
 import { useWizard } from '../../hooks';
+import { useTrainingSources } from '../../hooks/useTrainingSources';
 import { ACTION_CREATORS, waitForRequest } from '../../store';
 import { toCamelCase } from '../../utils';
 import { KnowledgeBase } from '../KnowledgeBase';
+import AutoTrainInfoBox from '../KnowledgeBase/AutoTrainInfoBox';
 
 const KnowledgeStep = () => {
   const { state, dispatch } = useWizard();
@@ -14,8 +16,16 @@ const KnowledgeStep = () => {
     materials,
     previewAgentId,
     materialsLoading,
-    platformSettings: { PROVIDER_API_URL, PROVIDER_API_KEY }
+    platformSettings: { PROVIDER_API_URL, PROVIDER_API_KEY, PLATFORM_AUTO_TRAINING }
   } = state;
+
+  const { sources } = useTrainingSources();
+  const setting = PLATFORM_AUTO_TRAINING?.agentId === previewAgentId ? PLATFORM_AUTO_TRAINING : null;
+  const autoTrainingUrls = previewAgentId && setting?.enabled !== false
+    ? (sources ?? [])
+      .filter(source => setting?.scope !== 'selected' || setting.ids.includes(source.id))
+      .map(source => source.url).filter(Boolean)
+    : [];
 
   useEffect(() => {
     if (materials.length > 0) return;
@@ -50,6 +60,8 @@ const KnowledgeStep = () => {
       <div className='jfpContent-wrapper--knowledge' data-js='knowledge-scroll-container'>
         <KnowledgeBase
           materials={materials}
+          autoTrainingControl={<AutoTrainInfoBox trainingSources={sources ?? undefined} />}
+          autoTrainingUrls={autoTrainingUrls}
           isLoadingMaterials={materialsLoading}
           requestBaseURL={PROVIDER_API_URL}
           handleAdd={handleAdd}

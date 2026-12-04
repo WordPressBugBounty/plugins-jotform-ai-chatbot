@@ -183,6 +183,8 @@ const AdvancedVisibility = () => {
                 size='small'
                 theme='light'
                 ariaLabel={ALL_TEXTS.VISIBILITY_SELECT_PAGE}
+                invalid={Boolean(validationError)}
+                describedBy={validationError ? validationErrorId : undefined}
                 value={inputValue}
                 onChange={value => setInputValue(value)}
                 style={{ flex: 1 }}

@@ -1,4 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, {
+  useId, useLayoutEffect, useRef, useState
+} from 'react';
 import {
   bool, func, object, string
 } from 'prop-types';
@@ -20,14 +22,19 @@ const URLInput = ({
   const titleId = `${formId}-title`;
   const urlId = `${formId}-url`;
   const inputRef = useRef(null);
-  const [isInvalid, setIsInvalid] = useState(false);
+  const [invalidSubmitCount, setInvalidSubmitCount] = useState(0);
+  const isInvalid = invalidSubmitCount > 0;
   const [changedMaterialData, setChangedMaterialData] = useState({});
+
+  useLayoutEffect(() => {
+    if (invalidSubmitCount > 0) inputRef.current?.focus();
+  }, [invalidSubmitCount]);
 
   const handleMaterialDataChange = e => {
     const { name, value } = e.target;
     setChangedMaterialData({ ...changedMaterialData, [name]: value });
     if (name === 'url') {
-      setIsInvalid(false);
+      setInvalidSubmitCount(0);
       setErrorMsg('');
     }
   };
@@ -38,12 +45,12 @@ const URLInput = ({
     const inputValue = inputRef.current.value.trim();
     const url = inputValue ? addHttpsPrefix(inputValue) : '';
     const isValid = getNonValidInputs(url, 'url').length === 0;
-    setIsInvalid(!isValid);
     if (!isValid) {
       setErrorMsg(inputValue ? ALL_TEXTS.INVALID_URL : ALL_TEXTS.FIELD_REQUIRED);
-      inputRef.current.focus();
+      setInvalidSubmitCount(count => count + 1);
       return;
     }
+    setInvalidSubmitCount(0);
     handleSave({
       type: 'URL',
       ...changedMaterialData,

@@ -18,6 +18,7 @@ import { defaultSelectedPages } from './visibilitySlice';
 
 // Internal action types (only used within this slice)
 const PUBLISH_AGENT = generatePromiseActionType('PUBLISH_AGENT');
+const SAVE_AUTO_TRAINING = generatePromiseActionType('SAVE_AUTO_TRAINING');
 const SAVE_PROVIDER_API_KEY = generatePromiseActionType('SAVE_PROVIDER_API_KEY');
 
 const BOOTSTRAP_PLATFORM = 'platform/BOOTSTRAP';
@@ -25,11 +26,17 @@ const SET_IS_PUBLISHED = 'SET_IS_PUBLISHED';
 const SET_PLATFORM_SETTINGS = 'SET_PLATFORM_SETTINGS';
 const UNAUTHORIZED_API_KEY = 'UNAUTHORIZED_API_KEY';
 
+export const defaultAutoTrainingDraft = { enabled: true, scope: 'all', ids: [] };
+const SET_AUTO_TRAINING_DRAFT = 'SET_AUTO_TRAINING_DRAFT';
+
 // Initial state for platform domain
 export const platformInitialState = {
   isPlatformSettingsLoading: true,
   isInitialPlatformSettingsReady: false,
   isPublishLoading: false,
+  autoTrainingRequest: null,
+  autoTrainingErrorAgentId: null,
+  autoTrainingDraft: defaultAutoTrainingDraft,
   isDeletePlatformAgentLoading: false,
   platformSettings: { ...platformSettingsSingleton },
   isPublished: false,
@@ -67,6 +74,29 @@ export const platformReducer = (state = platformInitialState, action = {}) => {
         isInitialPlatformSettingsReady: true
       };
 
+    case SET_AUTO_TRAINING_DRAFT:
+      return { ...state, autoTrainingDraft: { ...state.autoTrainingDraft, ...action.payload } };
+
+    case SAVE_AUTO_TRAINING.REQUEST:
+      return { ...state, autoTrainingRequest: action.payload.request, autoTrainingErrorAgentId: null };
+
+    case SAVE_AUTO_TRAINING.SUCCESS:
+    case SAVE_AUTO_TRAINING.ERROR: {
+      const { request, setting } = action.payload;
+      if (state.autoTrainingRequest !== request) return state;
+
+      const nextState = { ...state, autoTrainingRequest: null };
+      if (state.platformSettings.PLATFORM_AGENT_ID !== request.agentId) return nextState;
+
+      if (action.type === SAVE_AUTO_TRAINING.ERROR) {
+        return { ...nextState, autoTrainingErrorAgentId: request.agentId };
+      }
+      return {
+        ...nextState,
+        platformSettings: { ...state.platformSettings, PLATFORM_AUTO_TRAINING: setting }
+      };
+    }
+
     case PUBLISH_AGENT.REQUEST:
       return {
         ...state,
@@ -97,8 +127,12 @@ export const platformReducer = (state = platformInitialState, action = {}) => {
       return {
         ...state,
         isDeletePlatformAgentLoading: false,
+        autoTrainingRequest: null,
+        autoTrainingErrorAgentId: null,
+        autoTrainingDraft: defaultAutoTrainingDraft,
         platformSettings: {
           ...state.platformSettings,
+          PLATFORM_AUTO_TRAINING: null,
           PLATFORM_CHATBOT_PAGES: defaultSelectedPages,
           PLATFORM_CHATBOT_PUBLISHED: false,
           PLATFORM_AGENT_ID: '',
@@ -125,11 +159,21 @@ export const platformReducer = (state = platformInitialState, action = {}) => {
     case USE_PLATFORM_AGENT.SUCCESS:
     case GET_PLATFORM_AGENT.SUCCESS:
       const {
-        result: { agentID }
+        result: { agentID, savedAutoTraining }
       } = action.payload;
 
       if (agentID) {
-        return { ...state, platformSettings: { ...state.platformSettings, PLATFORM_AGENT_ID: agentID, PLATFORM_AGENT_DISCONNECTED: false } };
+        const currentTraining = state.platformSettings.PLATFORM_AUTO_TRAINING;
+        return {
+          ...state,
+          autoTrainingDraft: defaultAutoTrainingDraft,
+          platformSettings: {
+            ...state.platformSettings,
+            PLATFORM_AGENT_ID: agentID,
+            PLATFORM_AGENT_DISCONNECTED: false,
+            PLATFORM_AUTO_TRAINING: savedAutoTraining ?? (currentTraining?.agentId === agentID ? currentTraining : null)
+          }
+        };
       }
       return state;
 
@@ -139,8 +183,15 @@ export const platformReducer = (state = platformInitialState, action = {}) => {
     case LOGOUT_FROM_JOTFORM.SUCCESS:
       return {
         ...state,
+        autoTrainingRequest: null,
+        autoTrainingErrorAgentId: null,
+        autoTrainingDraft: defaultAutoTrainingDraft,
         platformSettings: {
-          ...state.platformSettings, PROVIDER_API_KEY: '', PLATFORM_AGENT_ID: '', PLATFORM_AGENT_DISCONNECTED: false
+          ...state.platformSettings,
+          PROVIDER_API_KEY: '',
+          PLATFORM_AGENT_ID: '',
+          PLATFORM_AGENT_DISCONNECTED: false,
+          PLATFORM_AUTO_TRAINING: null
         },
         isLogoutLoading: false
       };
@@ -176,6 +227,23 @@ export const platformActionCreators = {
   setPlatformSettings: platformSettings => ({
     type: SET_PLATFORM_SETTINGS,
     payload: { platformSettings }
+  }),
+
+  setAutoTrainingDraft: changes => ({ type: SET_AUTO_TRAINING_DRAFT, payload: changes }),
+
+  saveAutoTrainingRequest: request => ({
+    type: SAVE_AUTO_TRAINING.REQUEST,
+    payload: { request }
+  }),
+
+  saveAutoTrainingSuccess: (setting, request) => ({
+    type: SAVE_AUTO_TRAINING.SUCCESS,
+    payload: { setting, request }
+  }),
+
+  saveAutoTrainingError: (_, request) => ({
+    type: SAVE_AUTO_TRAINING.ERROR,
+    payload: { request }
   }),
 
   publishAgentRequest: (key) => ({
@@ -246,7 +314,7 @@ export const platformActionCreators = {
   })
 };
 
-const syncRequestLayer = action => {
+function* syncRequestLayer(action) {
   switch (action.type) {
     case GET_PLATFORM_SETTINGS.SUCCESS: {
       const { data } = action.payload.result;
@@ -263,6 +331,7 @@ const syncRequestLayer = action => {
       platformSettingsSingleton.PLATFORM_PAGE_CONTENTS = data.PLATFORM_PAGE_CONTENTS;
       platformSettingsSingleton.PLATFORM_PREVIEW_URL = data.PLATFORM_PREVIEW_URL;
       platformSettingsSingleton.PLATFORM_KNOWLEDGE_BASE = data.PLATFORM_KNOWLEDGE_BASE;
+      platformSettingsSingleton.PLATFORM_AUTO_TRAINING = data.PLATFORM_AUTO_TRAINING ?? null;
       platformSettingsSingleton.PLATFORM_DEVICE = data.PLATFORM_DEVICE;
       platformSettingsSingleton.PLATFORM_CHATBOT_PUBLISHED = data.PLATFORM_CHATBOT_PUBLISHED;
       platformSettingsSingleton.PLATFORM_PLUGIN_VERSION = data.PLATFORM_PLUGIN_VERSION;
@@ -272,6 +341,10 @@ const syncRequestLayer = action => {
 
       break;
     }
+
+    case SAVE_AUTO_TRAINING.SUCCESS:
+      platformSettingsSingleton.PLATFORM_AUTO_TRAINING = yield select(state => state.platform.platformSettings.PLATFORM_AUTO_TRAINING);
+      break;
 
     case USE_PLATFORM_AGENT.SUCCESS:
     case GET_PLATFORM_AGENT.SUCCESS: {
@@ -287,6 +360,7 @@ const syncRequestLayer = action => {
     case DELETE_PLATFORM_AGENT.SUCCESS:
     case DISCONNECT_PLATFORM_AGENT:
       removeStepFromQueryParams();
+      platformSettingsSingleton.PLATFORM_AUTO_TRAINING = null;
       platformSettingsSingleton.PLATFORM_CHATBOT_PAGES = defaultSelectedPages;
       platformSettingsSingleton.PLATFORM_CHATBOT_PUBLISHED = false;
       platformSettingsSingleton.PLATFORM_AGENT_ID = '';
@@ -294,6 +368,7 @@ const syncRequestLayer = action => {
       break;
 
     case LOGOUT_FROM_JOTFORM.SUCCESS:
+      platformSettingsSingleton.PLATFORM_AUTO_TRAINING = null;
       platformSettingsSingleton.PROVIDER_API_KEY = '';
       platformSettingsSingleton.PLATFORM_AGENT_ID = '';
       platformSettingsSingleton.PLATFORM_AGENT_DISCONNECTED = false;
@@ -312,7 +387,7 @@ const syncRequestLayer = action => {
     default:
       break;
   }
-};
+}
 
 function* savePublishedEmbed(key = 'embed') {
   const {
@@ -338,7 +413,26 @@ function* disconnectWebsiteAgent() {
   yield put({ type: DISCONNECT_PLATFORM_AGENT });
 }
 
+async function updateAutoTraining(agentId, enabled, selection) {
+  const response = await interactWithPlatform({
+    action: 'updateAutoTraining',
+    agentId,
+    value: enabled ? '1' : '0',
+    ...(selection && { scope: selection.scope, ids: JSON.stringify(selection.ids) })
+  });
+  const setting = response?.data?.PLATFORM_AUTO_TRAINING;
+  if (setting?.agentId !== agentId || setting?.enabled !== enabled) {
+    throw new Error('Auto-training preference was not saved');
+  }
+  return setting;
+}
+
 const platformRequests = {
+  saveAutoTraining: defineRequest('platform/saveAutoTraining', updateAutoTraining, [
+    platformActionCreators.saveAutoTrainingRequest,
+    platformActionCreators.saveAutoTrainingSuccess,
+    platformActionCreators.saveAutoTrainingError
+  ], agentId => [{ agentId }]),
   loadPlatformSettings: defineRequest('platform/loadPlatformSettings', (...args) => interactWithPlatform(...args), [
     platformActionCreators.getPlatformSettingsRequest,
     platformActionCreators.getPlatformSettingsSuccess,
@@ -417,6 +511,7 @@ export function* platformSaga() {
   yield takeLeading(BOOTSTRAP_PLATFORM, bootstrapPlatform);
   yield takeEvery([
     GET_PLATFORM_SETTINGS.SUCCESS,
+    SAVE_AUTO_TRAINING.SUCCESS,
     USE_PLATFORM_AGENT.SUCCESS,
     GET_PLATFORM_AGENT.SUCCESS,
     DELETE_PLATFORM_AGENT.SUCCESS,

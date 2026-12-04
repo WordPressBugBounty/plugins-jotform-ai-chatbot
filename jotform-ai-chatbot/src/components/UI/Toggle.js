@@ -4,7 +4,7 @@ import { bool, func, string } from 'prop-types';
 import '../../styles/toggle.scss';
 
 const Toggle = ({
-  checked, onChange, ariaLabel, describedBy, disabled = false
+  checked, onChange, ariaLabel, describedBy, disabled = false, ariaDisabled = false
 }) => (
   <label className='chatbot-toggle'>
     <input
@@ -13,8 +13,9 @@ const Toggle = ({
       role='switch'
       aria-label={ariaLabel}
       aria-describedby={describedBy}
+      aria-disabled={ariaDisabled || undefined}
       checked={checked}
-      onChange={onChange}
+      onChange={ariaDisabled ? undefined : onChange}
       disabled={disabled}
     />
     <span className='chatbot-toggle--slider' aria-hidden='true' />
@@ -26,7 +27,8 @@ Toggle.propTypes = {
   onChange: func.isRequired,
   ariaLabel: string.isRequired,
   describedBy: string,
-  disabled: bool
+  disabled: bool,
+  ariaDisabled: bool
 };
 
 export default Toggle;

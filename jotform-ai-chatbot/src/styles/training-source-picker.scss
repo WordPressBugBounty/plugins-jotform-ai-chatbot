@@ -1,0 +1,450 @@
+.jfpContent-wrapper--actions:has(> .training-controls) {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.training-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &--actions,
+  &--label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &--actions {
+    gap: 8px 16px;
+  }
+
+  &--label > span {
+    color: var(--jfv-navy-700);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  p {
+    color: var(--jfv-navy-500);
+    font-size: 12px;
+    line-height: 18px;
+  }
+}
+
+.trained-knowledge > .training-controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+
+  .jfButton--outline:hover {
+    background-color: color-mix(in srgb, var(--jfv-blue-100) 80%, var(--jfv-blue-200));
+    border-color: var(--jfv-blue-600);
+  }
+}
+
+.training-picker {
+  font-family: Inter, sans-serif;
+
+  .jfModal--container-large {
+    max-width: 880px;
+    height: min(760px, 100%);
+    max-height: calc(100dvh - 32px);
+    border-radius: 12px;
+  }
+
+  .jfModal--header-title h2 {
+    font-weight: 600;
+
+    &[tabindex="-1"]:focus {
+      outline: none;
+      box-shadow: none;
+    }
+  }
+
+  &--body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  &--controls {
+    display: grid;
+    flex: 0 0 auto;
+    gap: 12px;
+    padding: 16px 32px 12px;
+  }
+
+  &--scope {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-block-end: 8px;
+      padding: 0;
+      color: var(--jfv-navy-700);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+    }
+
+    > .jfRadio {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      gap: 8px;
+      border: 1px solid var(--jfv-navy-100);
+      border-radius: 4px;
+
+      &:has(input:checked) {
+        border-color: var(--jfv-blue-500);
+        background: var(--jfv-blue-100);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          border-color: var(--jfv-blue-500);
+        }
+      }
+    }
+
+    .jfRadio--checkmark {
+      flex-shrink: 0;
+    }
+
+    .jfRadio--label {
+      font-size: 14px;
+      line-height: 20px;
+    }
+  }
+
+  &--filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(144px, auto);
+    gap: 8px;
+
+    &:has(> :nth-child(3)) {
+      grid-template-columns: minmax(0, 1fr) minmax(120px, auto) minmax(152px, auto);
+    }
+
+    .jfDropdown--button > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &--selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &--selection .jfCheckbox {
+    align-items: center;
+    min-height: 32px;
+  }
+
+  &--results {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-inline: 32px;
+    border: 1px solid var(--jfv-navy-100);
+    border-radius: 8px;
+    color: var(--jfv-navy-700);
+  }
+
+  &--columns,
+  &--row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 26%) 52px;
+    align-items: center;
+    gap: 16px;
+    padding-inline: 12px;
+  }
+
+  &--columns {
+    flex: 0 0 auto;
+    min-height: 36px;
+    border-block-end: 1px solid var(--jfv-navy-50);
+    border-radius: 7px 7px 0 0;
+    background: var(--jfv-navy-25);
+    color: var(--jfv-navy-500);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+
+  &--list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 4px;
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  &--row {
+    min-height: 48px;
+    margin: 0;
+    padding-block: 6px;
+    border-block-end: 1px solid var(--jfv-navy-50);
+    overflow-wrap: anywhere;
+
+    &:last-child {
+      border-block-end: none;
+    }
+
+    &[data-selected] {
+      background: var(--jfv-blue-100);
+    }
+
+    &:has(.jfCheckbox input:focus-visible) {
+      outline: 2px solid var(--jfv-blue-600);
+      outline-offset: -2px;
+    }
+
+    .jfCheckbox {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      min-height: 36px;
+    }
+
+    .jfCheckbox--label {
+      font-weight: inherit;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not([data-selected]):has(.jfCheckbox):hover {
+        background: var(--jfv-navy-25);
+      }
+    }
+  }
+
+  &--row-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  &--row-context,
+  &--row-type {
+    color: var(--jfv-navy-500);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  &--row-type {
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--jfv-navy-25);
+    font-weight: 500;
+  }
+
+  &--empty {
+    margin: 0;
+    padding: 32px 16px;
+    color: var(--jfv-navy-500);
+    text-align: center;
+
+    > .jfButton {
+      margin-block-start: 8px;
+    }
+  }
+
+  &--pagination,
+  &--actions {
+    flex: 0 0 auto;
+  }
+
+  &--pagination {
+    display: grid;
+    grid-template-areas: "range controls .";
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 60px;
+    padding: 12px 32px;
+    font-variant-numeric: tabular-nums;
+
+    > span {
+      grid-area: range;
+      font-size: 12px;
+      line-height: 18px;
+    }
+  }
+
+  &--page-controls {
+    grid-area: controls;
+    justify-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-inline-size: 100%;
+
+    &:dir(rtl) .jfButton--icon {
+      transform: scaleX(-1);
+    }
+
+    .jfButton {
+      min-inline-size: 32px;
+      padding-inline: 4px;
+    }
+  }
+
+  &--page-gap {
+    min-inline-size: 20px;
+    text-align: center;
+  }
+
+  &--pagination,
+  &--actions > span {
+    color: var(--jfv-navy-500);
+    font-size: 13px;
+  }
+
+  &--actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 16px 32px;
+    border-top: 1px solid var(--jfv-navy-50);
+
+    > span {
+      margin-inline-end: auto;
+    }
+  }
+
+  @media (max-width: 720px) {
+    &--pagination {
+      grid-template-areas:
+        "range"
+        "controls";
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .jfModal--header,
+    &--controls,
+    &--pagination,
+    &--actions {
+      padding-inline: 16px;
+    }
+
+    &--results {
+      margin-inline: 16px;
+    }
+
+    &--filters,
+    &--filters:has(> :nth-child(3)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &--filters > .jfInput {
+      grid-column: 1 / -1;
+    }
+
+    &--columns {
+      display: none;
+    }
+
+    &--row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "title type" "context type";
+      column-gap: 8px;
+      row-gap: 2px;
+      min-height: 56px;
+
+      &:has(.jfCheckbox) .training-picker--row-context {
+        margin-inline-start: 24px;
+      }
+    }
+
+    &--row-title {
+      grid-area: title;
+    }
+
+    &--row-context {
+      grid-area: context;
+    }
+
+    &--row-type {
+      grid-area: type;
+    }
+
+    &--pagination {
+      padding-block: 8px;
+    }
+
+    &--pagination .jfButton {
+      min-height: 40px;
+    }
+
+    &--actions .jfButton,
+    &--selection .jfButton {
+      min-height: 40px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    &--page-controls {
+      gap: 2px;
+
+      .jfButton {
+        min-inline-size: 26px;
+      }
+    }
+
+    &--scope {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &--actions > span {
+      width: 100%;
+    }
+  }
+
+  @media (max-height: 600px) {
+    .jfModal--header {
+      padding-block: 16px;
+    }
+
+    &--body {
+      display: block;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scroll-padding-block: 4px;
+      padding-block-end: 4px;
+    }
+
+    &--list {
+      overflow: visible;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

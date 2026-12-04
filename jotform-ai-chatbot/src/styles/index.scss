@@ -2603,14 +2603,32 @@
       .trained-knowledge {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 24px;
         border-radius: 4px;
-        background-color: #edf8ff;
+        background-color: var(--jfv-blue-100);
         padding: 24px;
+        @media (max-width: 600px) {
+          gap: 20px;
+          padding: 20px 16px;
+        }
+        .chatbot-toggle--input:not(:checked) + .chatbot-toggle--slider {
+          background-color: var(--jfv-navy-300);
+        }
+        &-copy {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
         &-content {
           display: flex;
           align-items: center;
+          min-block-size: 24px;
           gap: 4px;
+          > .chatbot-toggle {
+            flex-shrink: 0;
+            align-self: flex-start;
+            margin-inline-start: auto;
+          }
           &-icon {
             flex-shrink: 0;
             svg {
@@ -2625,11 +2643,16 @@
             line-height: 20px;
           }
         }
+        &-error {
+          color: var(--jfv-red-600);
+          font-size: 12px;
+        }
         &-desc {
-          color: #6c73a8;
+          max-inline-size: calc(100% - 64px);
+          color: var(--jfv-navy-400);
           font-size: 12px;
           font-weight: 400;
-          line-height: 16px;
+          line-height: 20px;
         }
       }
       .crawl-url {

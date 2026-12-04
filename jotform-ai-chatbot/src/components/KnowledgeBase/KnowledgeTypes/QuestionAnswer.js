@@ -1,4 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, {
+  useId, useLayoutEffect, useRef, useState
+} from 'react';
 import { bool, func, object } from 'prop-types';
 
 import { ALL_TEXTS } from '../../../constants/texts.js';
@@ -18,8 +20,15 @@ const QuestionAnswer = ({
   const answerId = `${formId}-answer`;
   const questionRef = useRef(null);
   const answerRef = useRef(null);
+  const invalidFieldToFocus = useRef(null);
   const editingQA = safeJSONParse(editingMaterial?.data);
   const [inputValidation, setInputValidation] = useState([]);
+
+  useLayoutEffect(() => {
+    const field = invalidFieldToFocus.current;
+    invalidFieldToFocus.current = null;
+    field?.focus();
+  }, [inputValidation]);
 
   const isEditingMode = !!editingMaterial;
 
@@ -35,11 +44,12 @@ const QuestionAnswer = ({
     const invalidFields = [];
     if (!question.trim()) invalidFields.push('question');
     if (!answer.trim()) invalidFields.push('answer');
-    setInputValidation(invalidFields);
     if (invalidFields.length > 0) {
-      (invalidFields[0] === 'question' ? questionRef : answerRef).current.focus();
-      return;
+      invalidFieldToFocus.current = (invalidFields[0] === 'question' ? questionRef : answerRef).current;
     }
+    setInputValidation(invalidFields);
+    if (invalidFields.length > 0) return;
+
     handleSave({
       type: 'QA',
       data: JSON.stringify({ question, answer }),

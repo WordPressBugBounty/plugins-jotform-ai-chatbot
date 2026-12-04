@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {
+  useCallback, useEffect, useLayoutEffect, useRef, useState
+} from 'react';
 
 import { removeImageBackground, saveInstallment, uploadImageFile } from '../api';
 import { ALL_TEXTS, AVATAR_VIEW_MODE } from '../constants';
@@ -30,6 +32,14 @@ const Avatar = () => {
   const { isShowMoreClicked, avatarButtonRefs, prevAvatarsCount } = useAvatarFocus(selectableAvatars.length);
 
   const [viewMode, setViewMode] = useState(AVATAR_VIEW_MODE.LIST);
+  const pendingAvatarFocus = useRef(null);
+
+  useLayoutEffect(() => {
+    // Focus the radio after React has applied its selected state.
+    if (pendingAvatarFocus.current === null || pendingAvatarFocus.current !== selectedAvatarId) return;
+    pendingAvatarFocus.current = null;
+    avatarButtonRefs.current[selectedAvatarIndex]?.focus();
+  }, [avatarButtonRefs, selectedAvatarId, selectedAvatarIndex]);
 
   useEffect(() => {
     if (selectedAvatar.customAvatar) {
@@ -75,8 +85,14 @@ const Avatar = () => {
 
     if (!Number.isInteger(targetIndex)) return;
     event.preventDefault();
-    avatarButtonRefs.current[targetIndex]?.focus();
-    handleAvatarClick(selectableAvatars[targetIndex]);
+    const targetAvatar = selectableAvatars[targetIndex];
+    if (targetAvatar.id === selectedAvatarId) {
+      avatarButtonRefs.current[targetIndex]?.focus();
+      return;
+    }
+
+    pendingAvatarFocus.current = targetAvatar.id;
+    handleAvatarClick(targetAvatar);
   };
 
   const handleImageUploadWizardSuccess = (url) => {

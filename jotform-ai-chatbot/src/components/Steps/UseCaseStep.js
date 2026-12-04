@@ -1,10 +1,11 @@
 import React, {
-  Fragment, useEffect, useRef, useState
+  Fragment, useEffect, useLayoutEffect, useRef, useState
 } from 'react';
 import {
   TabGroup, TabPanel, TabPanels
 } from '@headlessui/react';
 import isEmpty from 'lodash/isEmpty';
+import { array } from 'prop-types';
 
 import { saveInstallment } from '../../api';
 import IconArrowRight from '../../assets/svg/IconArrowRight.svg';
@@ -18,9 +19,11 @@ import Button from '../UI/Button';
 import Tab, { TabList } from '../UI/Tab';
 import Textarea from '../UI/Textarea';
 import UnauthorizedUserError from '../UnauthorizedUserError';
+import SetupAutoTraining from './SetupAutoTraining';
 
-const UseCaseStep = () => {
+const UseCaseStep = ({ trainingSources }) => {
   const textareaRef = useRef();
+  const focusPromptAfterSelection = useRef(false);
 
   const { state, dispatch } = useWizard();
 
@@ -29,14 +32,14 @@ const UseCaseStep = () => {
     step,
     isUseAgentLoading,
     showUnauthorizedUserError,
+    trainingSetupError,
+    autoTrainingDraft,
     allAgents: {
       items: existingAgents
     },
     platformSettings: {
       PLATFORM,
       PLATFORM_DOMAIN,
-      PLATFORM_PAGE_CONTENTS,
-      PLATFORM_KNOWLEDGE_BASE,
       PROVIDER_API_KEY,
       PROVIDER_ENV
     }
@@ -47,8 +50,7 @@ const UseCaseStep = () => {
   const tab = hasExistingAgents ? selectedTab : 'create';
   const [selectedAgent, setSelectedAgent] = useState('');
   const [selectedPrompt, setSelectedPrompt] = useState(null);
-  const appendLockRef = useRef(0);
-  const APPEND_COOLDOWN_MS = 500;
+  const isPromptEmpty = isEmpty(prompt);
   const isEnterprise = PROVIDER_ENV === 'ENTERPRISE';
 
   useEffect(() => {
@@ -56,9 +58,16 @@ const UseCaseStep = () => {
     saveInstallment(`${toCamelCase(step)}Step`);
   }, []);
 
-  const isCreateButtonDisabled = (tab === 'create' && isEmpty(prompt)) || (tab === 'select' && isEmpty(selectedAgent));
+  useLayoutEffect(() => {
+    if (!focusPromptAfterSelection.current) return;
+    focusPromptAfterSelection.current = false;
+    textareaRef.current?.focus();
+  }, [prompt, selectedPrompt]);
+
+  const isCreateButtonDisabled = (tab === 'create' && isPromptEmpty) || (tab === 'select' && isEmpty(selectedAgent));
 
   const handlePromptChange = value => {
+    setSelectedPrompt(null);
     dispatch(ACTION_CREATORS.setPrompt(value));
   };
 
@@ -71,9 +80,7 @@ const UseCaseStep = () => {
     // use platform agent
     const data = {
       platform: PLATFORM,
-      domain: PLATFORM_DOMAIN,
-      pageContents: PLATFORM_PAGE_CONTENTS,
-      knowledgeBase: PLATFORM_KNOWLEDGE_BASE.urls
+      domain: PLATFORM_DOMAIN
     };
 
     if (tab === 'create') {
@@ -87,15 +94,19 @@ const UseCaseStep = () => {
     }
 
     try {
-      dispatch(ACTION_CREATORS.connectPlatformAgent(data, PROVIDER_API_KEY, { tryOnce: true }));
+      dispatch(ACTION_CREATORS.connectPlatformAgent(data, PROVIDER_API_KEY, { tryOnce: true, autoTraining: autoTrainingDraft }));
     } catch (error) {
       console.error('error while creating platform agent: ', error);
     }
   };
 
-  const handleSelect = (suggestion) => {
+  const handleSuggestionSelect = suggestion => {
+    if (suggestion === prompt && selectedPrompt === null) {
+      textareaRef.current?.focus();
+      return;
+    }
+    focusPromptAfterSelection.current = true;
     handlePromptChange(suggestion);
-    textareaRef.current?.focus();
   };
 
   useEffect(() => {
@@ -124,17 +135,10 @@ const UseCaseStep = () => {
   };
 
   const handlePromptButtonClick = data => {
-    const now = Date.now();
-    if (now - appendLockRef.current < APPEND_COOLDOWN_MS) return;
-    appendLockRef.current = now;
-    setSelectedPrompt(data);
-
-    const promptTrimmed = (prompt ?? '').trim();
-    const newText = data?.text.trim();
-
-    const finalPrompt = promptTrimmed ? `${promptTrimmed}\n\n${newText}` : newText;
-    textareaRef.current?.focus();
-    dispatch(ACTION_CREATORS.setPrompt(finalPrompt));
+    const nextPrompt = selectedPrompt === data ? null : data;
+    focusPromptAfterSelection.current = true;
+    setSelectedPrompt(nextPrompt);
+    dispatch(ACTION_CREATORS.setPrompt(nextPrompt?.text ?? ''));
     saveInstallment('promptSuggestionButton');
   };
 
@@ -153,7 +157,7 @@ const UseCaseStep = () => {
         <label
           htmlFor='promptArea'
           id='promptLabel'
-          className={`jfpContent-wrapper--input-label ${!isEmpty(prompt) ? 'hidden' : ''}`}
+          className={`jfpContent-wrapper--input-label ${isPromptEmpty ? '' : 'hidden'}`}
         >
           {ALL_TEXTS.EXAMPLE_PROVIDE_CUSTOMER_SUPPORT_BY_ANSWERING_FAQS_AND_GUIDING_USERS_THROUGH}
         </label>
@@ -164,24 +168,25 @@ const UseCaseStep = () => {
           onChange={(e => handlePromptChange(e.target.value))}
           value={prompt}
           aria-labelledby='describeAgentTitle'
+          aria-describedby={isPromptEmpty ? 'promptLabel' : undefined}
         />
         {!isEnterprise && (
           <PromptSuggestion
             ref={textareaRef}
             inputValue={prompt}
-            onSelect={handleSelect}
+            onSelect={handleSuggestionSelect}
           />
         )}
       </div>
       <div className='jfpContent-wrapper--buttons' role='region' aria-label='Select one of the prompt examples'>
         {PROMPTS.map(data => (
           <Button
+            key={data.id}
             rounded
             size='small'
             colorStyle='secondary'
             variant='filled'
             onClick={() => handlePromptButtonClick(data)}
-            aria-label={`${data.buttonText} Example`}
             aria-pressed={selectedPrompt === data}
           >
             {data.buttonText}
@@ -241,8 +246,21 @@ const UseCaseStep = () => {
           {unauthorizedMessage}
         </div>
       )}
+      {trainingSetupError && (
+        <p role='alert' className='jfMaterialEditor--error-message'>
+          {trainingSetupError === 'validation' ? ALL_TEXTS.TRAINING_SETUP_VALIDATION_ERROR : ALL_TEXTS.TRAINING_SETUP_CONNECTION_ERROR}
+        </p>
+      )}
       <div className='jfpContent-wrapper--actions'>
-        {/* use chatbot button */}
+        <SetupAutoTraining
+          enabled={autoTrainingDraft.enabled}
+          onEnabledChange={enabled => dispatch(ACTION_CREATORS.setAutoTrainingDraft({ enabled }))}
+          training={{
+            sources: trainingSources,
+            selection: autoTrainingDraft,
+            setSelection: selection => dispatch(ACTION_CREATORS.setAutoTrainingDraft(selection))
+          }}
+        />
         <Button
           loader={isUseAgentLoading}
           endIcon={<IconArrowRight />}
@@ -256,5 +274,7 @@ const UseCaseStep = () => {
     </>
   );
 };
+
+UseCaseStep.propTypes = { trainingSources: array };
 
 export default UseCaseStep;

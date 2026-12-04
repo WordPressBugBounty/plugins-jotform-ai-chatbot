@@ -17,6 +17,21 @@
       border: 1px solid var(--jfv-blue-500);
       outline: 2px solid var(--jfv-blue-100);
     }
+    &-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      min-width: 0;
+    }
+    &-auto-train {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--jfv-blue-100);
+      color: var(--jfv-blue-600);
+      font-weight: 500;
+    }
     &-content {
       padding: 16px 16px 20px 20px;
       border-bottom: 1px solid var(--jfv-navy-100);

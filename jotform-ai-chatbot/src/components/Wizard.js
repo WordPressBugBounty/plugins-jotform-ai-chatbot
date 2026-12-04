@@ -33,6 +33,7 @@ const Wizard = props => {
     isInitialLoading,
     isUseAgentLoading,
     tryGetPlatformAgentOnce,
+    pendingTrainingConnection,
     isInitialPlatformSettingsReady,
     isPlatformSettingsLoading,
     isLimitDialogVisible,
@@ -42,6 +43,7 @@ const Wizard = props => {
     platformSettings: {
       PLATFORM_DOMAIN,
       PLATFORM_AGENT_ID,
+      PLATFORM_AUTO_TRAINING,
       PLATFORM_AGENT_DISCONNECTED,
       PROVIDER_URL,
       PROVIDER_API_KEY,
@@ -62,7 +64,7 @@ const Wizard = props => {
   // save agent id to platform
   useEffect(() => {
     if (previewAgentId) {
-      saveAgentId(previewAgentId);
+      if (PLATFORM_AUTO_TRAINING?.agentId !== previewAgentId) saveAgentId(previewAgentId);
       toggleConversationItems({ action: 'show' });
     } else {
       toggleConversationItems({ action: 'hide' });
@@ -92,10 +94,14 @@ const Wizard = props => {
     if (isSettingsPage()) {
       nextStep = STEPS.SETTINGS;
     }
-    const data = { domain: PLATFORM_DOMAIN, platform: PLATFORMS.WORDPRESS, agentID: PLATFORM_AGENT_ID || '' };
-    const shouldSkipFetch = PLATFORM_AGENT_DISCONNECTED && !tryGetPlatformAgentOnce;
-    await waitForRequest(dispatch, ACTION_CREATORS.loadPlatformAgent(data, PROVIDER_API_KEY, shouldSkipFetch, nextStep));
-  }, [PROVIDER_API_KEY, PLATFORM_DOMAIN, PLATFORM_AGENT_ID, PLATFORM_AGENT_DISCONNECTED, tryGetPlatformAgentOnce]);
+    const data = {
+      domain: PLATFORM_DOMAIN,
+      platform: PLATFORMS.WORDPRESS,
+      agentID: pendingTrainingConnection?.agentId || PLATFORM_AGENT_ID || ''
+    };
+    const shouldSkipFetch = PLATFORM_AGENT_DISCONNECTED && !tryGetPlatformAgentOnce && !pendingTrainingConnection;
+    await waitForRequest(dispatch, ACTION_CREATORS.loadPlatformAgent(data, PROVIDER_API_KEY, shouldSkipFetch, nextStep, pendingTrainingConnection?.autoTraining));
+  }, [PROVIDER_API_KEY, PLATFORM_DOMAIN, PLATFORM_AGENT_ID, PLATFORM_AGENT_DISCONNECTED, tryGetPlatformAgentOnce, pendingTrainingConnection]);
 
   // fetch existing agents
   const fetchExistingAgents = useCallback(() => {

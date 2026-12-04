@@ -1,4 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, {
+  useId, useLayoutEffect, useRef, useState
+} from 'react';
 import { bool, func, object } from 'prop-types';
 
 import { ALL_TEXTS, TRAIN_TYPES } from '../../../constants';
@@ -16,24 +18,29 @@ const TrainText = ({
   const titleId = `${formId}-title`;
   const dataId = `${formId}-data`;
   const inputRef = useRef(null);
-  const [isInvalid, setIsInvalid] = useState(false);
+  const [invalidSubmitCount, setInvalidSubmitCount] = useState(0);
+  const isInvalid = invalidSubmitCount > 0;
   const [changedMaterialData, setChangedMaterialData] = useState({});
+
+  useLayoutEffect(() => {
+    if (invalidSubmitCount > 0) inputRef.current?.focus();
+  }, [invalidSubmitCount]);
 
   const handleMaterialDataChange = e => {
     const { name, value } = e.target;
     setChangedMaterialData({ ...changedMaterialData, [name]: value });
-    if (name === 'data') setIsInvalid(false);
+    if (name === 'data') setInvalidSubmitCount(0);
   };
   const isEditingMode = !!editingMaterial;
 
   const validateAndSend = () => {
     if (isLoading) return;
     const isEmpty = !inputRef.current.value.trim();
-    setIsInvalid(isEmpty);
     if (isEmpty) {
-      inputRef.current.focus();
+      setInvalidSubmitCount(count => count + 1);
       return;
     }
+    setInvalidSubmitCount(0);
     handleSave({
       type: 'TEXT',
       ...changedMaterialData,

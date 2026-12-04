@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { array, bool, func } from 'prop-types';
+import {
+  array, bool, func, node
+} from 'prop-types';
 
 import '../../styles/knowledge-base.scss';
 
 import { ALL_TEXTS, TRAIN_TYPES } from '../../constants';
 import Button from '../UI/Button';
 import { IconMessagePlusFilled, IconPlusSquareFilled } from '../UI/Icon';
-import AutoTrainInfoBox from './AutoTrainInfoBox';
 import InfoBox from './InfoBox';
 import MaterialEditor from './MaterialEditor';
 import MaterialList from './MaterialList';
@@ -20,7 +21,7 @@ const OVERVIEW_HEADER = {
 };
 
 const KnowledgeBase = ({
-  materials, isLoadingMaterials, handleAdd, handleEdit, handleDelete
+  materials, isLoadingMaterials, handleAdd, handleEdit, handleDelete, autoTrainingControl, autoTrainingUrls
 }) => {
   const [{ filter, editor, shouldFocus }, setNavigation] = useState({ filter: 'ALL', editor: null });
   const [searchText, setSearchText] = useState('');
@@ -30,6 +31,7 @@ const KnowledgeBase = ({
   const isUnanswered = filter === 'QA_ACTION_REQUIRED';
   const sourceType = isUnanswered ? 'QA' : filter;
   const isOverview = filter === 'ALL' && !searchText.trim();
+  const showAutoTraining = isOverview && Boolean(autoTrainingControl);
   const editingMaterial = editor?.id ? materials.find(material => material.uuid === editor.id) : undefined;
   const header = TRAIN_TYPES[editor?.type ?? sourceType] ?? OVERVIEW_HEADER;
 
@@ -106,7 +108,7 @@ const KnowledgeBase = ({
         />
       ) : (
         <>
-          {isOverview && !isLoadingMaterials && materials.length > 0 && <AutoTrainInfoBox />}
+          {showAutoTraining && autoTrainingControl}
           {filter !== 'ALL' && (
             <Button
               startIcon={<IconPlusSquareFilled />}
@@ -117,7 +119,7 @@ const KnowledgeBase = ({
               {ALL_TEXTS.ADD_NEW_KNOWLEDGE}
             </Button>
           )}
-          <div className='knowledge-divider' />
+          {!showAutoTraining && <div className='knowledge-divider' />}
           <MaterialSearch
             filter={filter}
             searchText={searchText}
@@ -138,6 +140,7 @@ const KnowledgeBase = ({
           {!isLoadingMaterials && !isOverview && (
             <MaterialList
               materials={materials}
+              autoTrainingUrls={autoTrainingUrls}
               materialTypeFilter={sourceType}
               materialStatusFilter={isUnanswered ? 'ACTION_REQUIRED' : ''}
               searchText={searchText}
@@ -158,5 +161,7 @@ KnowledgeBase.propTypes = {
   isLoadingMaterials: bool,
   handleAdd: func,
   handleEdit: func,
-  handleDelete: func
+  handleDelete: func,
+  autoTrainingControl: node,
+  autoTrainingUrls: array
 };

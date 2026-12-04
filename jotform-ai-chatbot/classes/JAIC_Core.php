@@ -41,6 +41,7 @@ class JAIC_Core {
     private static $pluginNamespace = "jotform_ai_chatbot";
     private static $pluginOptionKey = "jotform_ai_chatbot_options";
     private static $pluginKnowledgeBaseOptionKey = "jotform_ai_chatbot_knowledgebase";
+    private static $pluginAutoTrainingOptionKey = "jotform_ai_chatbot_auto_train";
     private static $pluginPendingSyncKey = "jotform_ai_chatbot_pending_sync";
     private static $pluginSyncedPagesKey = "jotform_ai_chatbot_synced_pages";
     private static $pluginAgentUnavailableKey = "jotform_ai_chatbot_agent_unavailable";
@@ -97,7 +98,16 @@ class JAIC_Core {
                         return;
                     }
 
-                    // Call the method dynamically
+                    $isTrainingRequest = in_array($action, ['getTrainingSources', 'validateAutoTraining', 'updateAutoTraining'], true)
+                        || ($action === 'update' && array_key_exists('autoTraining', $_POST));
+                    if ($isTrainingRequest && !did_action('init')) {
+                        // The request is received at plugins_loaded, before WordPress can resolve permalinks.
+                        add_action('init', function () use ($action) {
+                            $this->{$action}();
+                        });
+                        return;
+                    }
+
                     $this->{$action}();
                     return;
                 }
@@ -323,6 +333,8 @@ class JAIC_Core {
         } catch (\Exception $e) {
         }
 
+        delete_option(self::$pluginAutoTrainingOptionKey);
+
         if ($isWPHook) { // If the deletion is triggered by a WordPress hook
             // Delete the all chatbot options from the database
             delete_option(self::$pluginOptionKey);
@@ -388,7 +400,7 @@ class JAIC_Core {
 
         $knowledgeBase = [];
         foreach ($pages as $page) {
-            if (empty($page->ID) || empty($page->post_title)) {
+            if (!$this->isPublicTrainingPost($page) || empty($page->post_title)) {
                 continue;
             }
 
@@ -403,11 +415,9 @@ class JAIC_Core {
             array_push($knowledgeBase, esc_html(get_category_link($category->term_id)));
         }
 
-        if (!empty($knowledgeBase)) {
-            update_option(self::$pluginKnowledgeBaseOptionKey, wp_json_encode([
-                "urls" => array_slice($knowledgeBase, 0, $limit)
-            ]));
-        }
+        update_option(self::$pluginKnowledgeBaseOptionKey, wp_json_encode([
+            "urls" => array_slice($knowledgeBase, 0, $limit)
+        ]));
     }
 
     /**
@@ -421,6 +431,226 @@ class JAIC_Core {
     private function getKnowledgeBase(): array {
         $knowledgeBase = get_option(self::$pluginKnowledgeBaseOptionKey);
         return (!is_string($knowledgeBase) || empty($knowledgeBase)) ? [] : json_decode($knowledgeBase, true);
+    }
+
+    private function isPublicTrainingPost($post): bool {
+        return $post && in_array($post->post_type, ['page', 'post'], true)
+            && $post->post_status === 'publish' && $post->post_password === ''
+            && is_post_publicly_viewable($post);
+    }
+
+    private function getPublicTrainingPosts(array $ids = []): array {
+        $args = [
+            'post_type' => ['page', 'post'],
+            'post_status' => 'publish',
+            'has_password' => false,
+            'numberposts' => -1,
+            'orderby' => ['title' => 'ASC', 'ID' => 'ASC']
+        ];
+        if ($ids) {
+            $args['post__in'] = $ids;
+        }
+
+        return array_values(array_filter(get_posts($args), [$this, 'isPublicTrainingPost']));
+    }
+
+    private function getTrainingSources(): void {
+        $sources = [];
+        foreach ($this->getPublicTrainingPosts() as $post) {
+            if ($post->post_type === 'page') {
+                $parent = $post->post_parent ? get_post($post->post_parent) : null;
+                $section = $this->isPublicTrainingPost($parent) ? $parent->post_title : '';
+            } else {
+                $section = get_the_category($post->ID)[0]->name ?? '';
+            }
+            $sources[] = [
+                'id' => (int) $post->ID,
+                'title' => sanitize_text_field($post->post_title) ?: __('(no title)', 'jotform-ai-chatbot'),
+                'type' => $post->post_type,
+                'url' => get_permalink($post->ID),
+                'section' => sanitize_text_field($section)
+            ];
+        }
+        JAIC_Request::responseJSON(200, [
+            'data' => ['sources' => $sources],
+            'message' => 'Training sources loaded.'
+        ]);
+    }
+
+    private function getAutoTrainingPreference(): ?array {
+        $preference = get_option(self::$pluginAutoTrainingOptionKey);
+        if (!is_array($preference) || empty($preference['agentId']) || $preference['agentId'] !== $this->getAgentID()
+            || !is_bool($preference['enabled'] ?? null)
+        ) {
+            return null;
+        }
+
+        return $preference + ['scope' => 'all', 'ids' => []];
+    }
+
+    private function getAutoTrainingSettings(): ?array {
+        $preference = $this->getAutoTrainingPreference();
+        if (($preference['scope'] ?? null) === 'selected') {
+            $preference['ids'] = $this->getAvailableTrainingIds($preference['ids']);
+        }
+        return $preference;
+    }
+
+    private function isAutoTrainingEnabled(): bool {
+        return $this->getAutoTrainingPreference()['enabled'] ?? true;
+    }
+
+    private function isInTrainingScope($postId, ?array $preference): bool {
+        return ($preference['scope'] ?? 'all') === 'all' || in_array((int) $postId, $preference['ids'] ?? [], true);
+    }
+
+    private function getAvailableTrainingIds(array $ids): array {
+        if (!$ids) {
+            return [];
+        }
+        $available = array_column($this->getPublicTrainingPosts($ids), 'ID');
+        return array_values(array_intersect($ids, $available));
+    }
+
+    private function readTrainingSelection($scope, $ids, bool $allowStale = false): ?array {
+        if ($scope === 'all') {
+            return ['scope' => 'all', 'ids' => []];
+        }
+        if ($scope !== 'selected' || !is_array($ids) || !$ids) {
+            return null;
+        }
+        foreach ($ids as $id) {
+            if (!is_int($id) || $id <= 0) {
+                return null;
+            }
+        }
+
+        $ids = array_values(array_unique($ids));
+        $available = $this->getAvailableTrainingIds($ids);
+        if (!$allowStale && count($available) !== count($ids)) {
+            return null;
+        }
+        return ['scope' => 'selected', 'ids' => $available];
+    }
+
+    private function readAutoTrainingConfig(bool $allowStale = false): ?array {
+        $nonce = isset($_POST['_nonce']) && is_string($_POST['_nonce']) ? sanitize_text_field(wp_unslash($_POST['_nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'jotform-ai-chatbot')) {
+            return null;
+        }
+
+        // The JSON contains only a boolean, an allowlisted scope, and integer IDs.
+        $value = isset($_POST['autoTraining']) && is_string($_POST['autoTraining']) ? sanitize_text_field(wp_unslash($_POST['autoTraining'])) : null;
+        $config = is_string($value) ? json_decode($value) : null;
+        if (!is_object($config) || !is_bool($config->enabled ?? null)) {
+            return null;
+        }
+        $selection = $this->readTrainingSelection($config->scope ?? null, $config->ids ?? null, $allowStale);
+        return $selection === null ? null : ['enabled' => $config->enabled] + $selection;
+    }
+
+    private function validateAutoTraining(): void {
+        $config = $this->readAutoTrainingConfig();
+        if ($config === null) {
+            JAIC_Request::responseJSON(400, ['message' => 'Select valid public training content.']);
+            return;
+        }
+        JAIC_Request::responseJSON(200, [
+            'data' => ['autoTraining' => $config],
+            'message' => 'Training selection validated.'
+        ]);
+    }
+
+    private function storeAutoTrainingPreference(array $preference, bool $enqueue, bool $agentChanged = false): bool {
+        $previousPreference = get_option(self::$pluginAutoTrainingOptionKey);
+        if (!update_option(self::$pluginAutoTrainingOptionKey, $preference)
+            && get_option(self::$pluginAutoTrainingOptionKey) !== $preference
+        ) {
+            return false;
+        }
+
+        if ($enqueue || $agentChanged) {
+            $pending = [];
+            if ($enqueue && ($preference['scope'] === 'all' || $preference['ids'])) {
+                $synced = $agentChanged ? [] : (json_decode(get_option(self::$pluginSyncedPagesKey), true) ?: []);
+                foreach ($this->getPublicTrainingPosts($preference['ids']) as $post) {
+                    $this->addPendingTrainingPost($pending, $post);
+                    if (isset($pending[$post->ID])
+                        && ($synced[$post->ID]['hash'] ?? null) === $pending[$post->ID]['hash']
+                        && ($synced[$post->ID]['url'] ?? null) === $pending[$post->ID]['url']
+                    ) {
+                        unset($pending[$post->ID]);
+                    }
+                }
+            }
+            $saved = wp_json_encode($pending);
+            if (!update_option(self::$pluginPendingSyncKey, $saved) && get_option(self::$pluginPendingSyncKey) !== $saved) {
+                if (get_option(self::$pluginAutoTrainingOptionKey) === $preference) {
+                    if ($previousPreference === false) {
+                        delete_option(self::$pluginAutoTrainingOptionKey);
+                    } else {
+                        update_option(self::$pluginAutoTrainingOptionKey, $previousPreference);
+                    }
+                }
+                return false;
+            }
+        }
+
+        if ($agentChanged) {
+            delete_option(self::$pluginSyncedPagesKey);
+            delete_option(self::$pluginAgentUnavailableKey);
+            delete_option(self::$pluginPagesSyncBlockedUntilKey);
+        }
+        if (!empty($pending)) {
+            wp_schedule_single_event(time(), 'jotform_ai_chatbot_cron_hook', ['training-selection']);
+        }
+        return true;
+    }
+
+    private function updateAutoTraining(): void {
+        $nonce = isset($_POST['_nonce']) && is_string($_POST['_nonce']) ? sanitize_text_field(wp_unslash($_POST['_nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'jotform-ai-chatbot')) {
+            JAIC_Request::responseJSON(400, ['message' => 'Invalid chatbot or automatic training setting.']);
+            return;
+        }
+
+        $agentId = $this->getAgentID();
+        $value = isset($_POST['value']) && is_string($_POST['value']) ? sanitize_text_field(wp_unslash($_POST['value'])) : null;
+        $requestedAgentId = isset($_POST['agentId']) && is_string($_POST['agentId']) ? sanitize_text_field(wp_unslash($_POST['agentId'])) : null;
+        if ($agentId === '' || $requestedAgentId !== $agentId || !in_array($value, ['0', '1'], true)) {
+            JAIC_Request::responseJSON(400, ['message' => 'Invalid chatbot or automatic training setting.']);
+            return;
+        }
+
+        $existing = $this->getAutoTrainingPreference();
+        $stored = get_option(self::$pluginAutoTrainingOptionKey);
+        $selection = [];
+        $hasSelection = array_key_exists('scope', $_POST) || array_key_exists('ids', $_POST);
+        if ($hasSelection) {
+            $ids = isset($_POST['ids']) && is_string($_POST['ids']) ? sanitize_text_field(wp_unslash($_POST['ids'])) : null;
+            $scope = isset($_POST['scope']) && is_string($_POST['scope']) ? sanitize_text_field(wp_unslash($_POST['scope'])) : null;
+            $selection = $this->readTrainingSelection($scope, is_string($ids) ? json_decode($ids) : null);
+            if ($selection === null) {
+                JAIC_Request::responseJSON(400, ['message' => 'Select valid public training content.']);
+                return;
+            }
+        } elseif ($existing && isset($stored['scope'])) {
+            $selection = ['scope' => $existing['scope'], 'ids' => $existing['ids']];
+        }
+
+        $enabled = $value === '1';
+        $preference = ['agentId' => $agentId, 'enabled' => $enabled] + $selection;
+        $reenabled = ($existing['enabled'] ?? true) === false;
+        $enqueue = $enabled && ($hasSelection || ($reenabled && $selection));
+        if (!$this->storeAutoTrainingPreference($preference, $enqueue)) {
+            JAIC_Request::responseJSON(500, ['message' => 'Unable to save the automatic training setting.']);
+            return;
+        }
+
+        JAIC_Request::responseJSON(200, [
+            'data' => ['PLATFORM_AUTO_TRAINING' => $this->getAutoTrainingSettings()],
+            'message' => 'Automatic training setting saved.'
+        ]);
     }
 
     /**
@@ -440,6 +670,16 @@ class JAIC_Core {
         $nounce = isset($_POST["_nonce"]) ? sanitize_text_field(wp_unslash($_POST["_nonce"])) : false;
         $optionKey = !empty($key) ? $key : ((wp_verify_nonce($nounce, "jotform-ai-chatbot") && isset($_POST["key"])) ? sanitize_text_field(wp_unslash($_POST["key"])) : "");
         $optionValue = !empty($value) ? $value : ((wp_verify_nonce($nounce, "jotform-ai-chatbot") && isset($_POST["value"])) ? sanitize_text_field(wp_unslash($_POST["value"])) : "");
+
+        $trainingConfig = null;
+        if (array_key_exists('autoTraining', $_POST)) {
+            // A selected page can become private while the remote chatbot is being created.
+            $trainingConfig = $this->readAutoTrainingConfig(true);
+            if ($optionKey !== 'agentId' || trim($optionValue) === '' || strpos($optionValue, $separator) !== false || $trainingConfig === null) {
+                JAIC_Request::responseJSON(400, ['message' => 'Invalid chatbot or automatic training setting.']);
+                return;
+            }
+        }
 
         $optionKeys = strstr($optionKey, $separator) ? explode($separator, $optionKey) : [$optionKey];
         $optionValues = strstr($optionValue, $separator) ? explode($separator, $optionValue) : [$optionValue];
@@ -490,6 +730,8 @@ class JAIC_Core {
             // Get the chatbot options from the database
             $options = get_option(self::$pluginOptionKey);
 
+            $previousOptions = $options;
+
             // Ensure it's an array
             $options = (!is_string($options) || empty($options)) ?
             [] : json_decode($options, true);
@@ -500,6 +742,8 @@ class JAIC_Core {
                 $options["embed"] = $options["preview"] = [];
             }
 
+            $previousAgentId = $options['agentId'] ?? '';
+
             // Add new option
             $options[$optionKey] = $optionValue;
             if ($optionKey === 'agentId' && $optionValue !== '') {
@@ -507,7 +751,32 @@ class JAIC_Core {
             }
 
             // Save updated options back to the database
-            update_option(self::$pluginOptionKey, wp_json_encode($options));
+            $savedOptions = wp_json_encode($options);
+            $updated = update_option(self::$pluginOptionKey, $savedOptions);
+            $agentChanged = $optionKey === 'agentId' && $previousAgentId !== $optionValue;
+            if ($trainingConfig !== null) {
+                if (!$updated && get_option(self::$pluginOptionKey) !== $savedOptions) {
+                    JAIC_Request::responseJSON(500, ['message' => 'Unable to save the chatbot connection.']);
+                    return;
+                }
+                $preference = ['agentId' => $optionValue] + $trainingConfig;
+                if (!$this->storeAutoTrainingPreference($preference, $preference['enabled'], $agentChanged)) {
+                    if ($updated && get_option(self::$pluginOptionKey) === $savedOptions) {
+                        if ($previousOptions === false) {
+                            delete_option(self::$pluginOptionKey);
+                        } else {
+                            update_option(self::$pluginOptionKey, $previousOptions);
+                        }
+                    }
+                    JAIC_Request::responseJSON(500, ['message' => 'Unable to save the automatic training setting.']);
+                    return;
+                }
+            } elseif ($updated && $agentChanged) {
+                $preference = get_option(self::$pluginAutoTrainingOptionKey);
+                if (is_array($preference) && ($preference['agentId'] ?? null) === $previousAgentId) {
+                    delete_option(self::$pluginAutoTrainingOptionKey);
+                }
+            }
 
             // Reset service urls according to user location
             if (in_array($optionKey, ["apiKey", "enterpriseDomain"])) {
@@ -522,7 +791,8 @@ class JAIC_Core {
         JAIC_Request::responseJSON(
             200,
             [
-                "message" => self::$pluginName . " successfully updated!"
+                "message" => self::$pluginName . " successfully updated!",
+                "data" => $trainingConfig === null ? '' : ['PLATFORM_AUTO_TRAINING' => $preference]
             ]
         );
     }
@@ -537,6 +807,7 @@ class JAIC_Core {
             JAIC_Request::responseJSON(500, ['message' => 'Unable to clear the website connection.']);
             return;
         }
+        delete_option(self::$pluginAutoTrainingOptionKey);
         delete_option(self::$pluginPendingSyncKey);
         delete_option(self::$pluginSyncedPagesKey);
         delete_option(self::$pluginAgentUnavailableKey);
@@ -598,6 +869,7 @@ class JAIC_Core {
             "PLATFORM_AGENT_DISCONNECTED"    => !empty($options['agentDisconnected']),
             "PLATFORM_DEVICE"                => $this->getDevice(),
             "PLATFORM_KNOWLEDGE_BASE"        => $this->getKnowledgeBase(),
+            "PLATFORM_AUTO_TRAINING"         => $this->getAutoTrainingSettings(),
             "PLATFORM_URL"                   => $this->getPlatformURL(),
             "PLATFORM_API_URL"               => $this->getPlatformAPIURL(),
             "PLATFORM_DOMAIN"                => $this->getDomain(),
@@ -980,12 +1252,16 @@ class JAIC_Core {
             $args = [
                 "post_type"      => "page",
                 "post_status"    => "publish",
+                "has_password"   => false,
                 "numberposts"    => 10
             ];
 
             $pages = get_posts($args);
             if (!empty($pages)) {
                 foreach ($pages as $page) {
+                    if (!$this->isPublicTrainingPost($page)) {
+                        continue;
+                    }
                     $knowledge_base["pages"][] = [
                         "title"   => esc_html($page->post_title),
                         "content" => esc_html($page->post_content)
@@ -1091,14 +1367,13 @@ class JAIC_Core {
      *
      * @return bool True if the knowledge base was updated successfully, false otherwise.
      */
-    private function updateKnowledgeBase($data) {
-        $apiKey = $this->getAPIKey();
-        if (empty($apiKey)) {
+    private function updateKnowledgeBase($data, string $agentId) {
+        if (!$this->isAutoTrainingEnabled() || $this->getAgentID() !== $agentId) {
             return false;
         }
 
-        $agentId = $this->getAgentID();
-        if (empty($agentId)) {
+        $apiKey = $this->getAPIKey();
+        if (empty($apiKey)) {
             return false;
         }
 
@@ -1144,36 +1419,41 @@ class JAIC_Core {
         return false;
     }
 
-    /**
-     * Handles the post update event by adding the post to the pending sync queue.
-     *
-     * @param int $post_ID The ID of the post being updated.
-     * @param WP_Post $post The post object being updated.
-     * @param bool $update Whether this is an update or a new post.
-     */
+    private function addPendingTrainingPost(array &$pending, $post): void {
+        $id = $post->ID;
+        $url = get_permalink($id);
+        if (!is_string($url) || $url === '') {
+            return;
+        }
+        $title = get_the_title($id);
+        $hash = md5($title . '||' . $post->post_content);
+        if (($pending[$id]['hash'] ?? null) === $hash && ($pending[$id]['url'] ?? null) === $url) {
+            return;
+        }
+        $pending[$id] = [
+            'title' => $title,
+            'url' => $url,
+            'hash' => $hash,
+            'queued_at' => time()
+        ];
+    }
+
+    /** Adds changed public posts in the current training scope to the sync queue. */
     public function handlePostUpdate($post_ID, $post, $update) {
-        $pending_option = get_option(self::$pluginPendingSyncKey);
-        $pending = (!is_string($pending_option) || empty($pending_option)) ? [] : json_decode($pending_option, true);
-
-        // Build a content-based hash (title + content). This avoids metadata-only updates.
-        $title = get_the_title($post_ID);
-        $content = $post->post_content ?? '';
-        $hash = md5($title . '||' . $content);
-
-        // If it is already pending with the same hash, skip queueing
-        if (isset($pending[$post_ID]) && isset($pending[$post_ID]['hash']) && $pending[$post_ID]['hash'] === $hash) {
+        $preference = $this->getAutoTrainingPreference();
+        if (($preference['enabled'] ?? true) === false || !$this->isPublicTrainingPost($post)
+            || !$this->isInTrainingScope($post_ID, $preference)
+        ) {
             return;
         }
 
-        // Queue / overwrite pending entry with hash and queued_at timestamp
-        $pending[$post_ID] = [
-            'title'       => $title,
-            'url'         => get_permalink($post_ID),
-            'hash'        => $hash,
-            'queued_at'   => time()
-        ];
-
-        update_option(self::$pluginPendingSyncKey, wp_json_encode($pending));
+        $saved = get_option(self::$pluginPendingSyncKey);
+        $pending = is_string($saved) ? (json_decode($saved, true) ?: []) : [];
+        $this->addPendingTrainingPost($pending, $post);
+        $next = wp_json_encode($pending);
+        if ($next !== $saved) {
+            update_option(self::$pluginPendingSyncKey, $next);
+        }
     }
 
     /**
@@ -1182,6 +1462,10 @@ class JAIC_Core {
      * @return bool True if the cron sync was successful, false otherwise.
      */
     public function handleCronSyncPages() {
+        if (!$this->isAutoTrainingEnabled()) {
+            return false;
+        }
+
         $agentId = $this->getAgentID();
         if (empty($agentId)) {
             return false;
@@ -1214,31 +1498,61 @@ class JAIC_Core {
             return false;
         }
 
+        $attempts = 0;
         foreach ($pending as $post_ID => $data) {
-            // Recheck post status
-            $post = get_post($post_ID);
-            if (!$post || $post->post_status !== 'publish') {
-                continue;
+            $preference = $this->getAutoTrainingPreference();
+            if (($preference['enabled'] ?? true) === false || $this->getAgentID() !== $agentId) {
+                return false;
             }
-
-            // If synced already and hash same => nothing to do
-            if (isset($synced[$post_ID]) && isset($synced[$post_ID]['hash']) && $synced[$post_ID]['hash'] === ($data['hash'] ?? '')) {
+            $post = get_post($post_ID);
+            if (!$this->isPublicTrainingPost($post) || !$this->isInTrainingScope($post_ID, $preference)) {
                 unset($pending[$post_ID]);
                 continue;
             }
 
+            $url = get_permalink($post_ID);
+            if (!is_string($url) || $url === '') {
+                unset($pending[$post_ID]);
+                continue;
+            }
+            $data['url'] = $url;
+            if (($synced[$post_ID]['hash'] ?? null) === ($data['hash'] ?? '')
+                && ($synced[$post_ID]['url'] ?? null) === $url
+            ) {
+                unset($pending[$post_ID]);
+                continue;
+            }
+
+            // A cron run must not spend an unbounded number of requests on a large site.
+            if ($attempts >= 25) {
+                break;
+            }
+            $attempts++;
             try {
-                $result = $this->updateKnowledgeBase($data);
-                if ($result) {
+                if ($this->updateKnowledgeBase($data, $agentId)) {
                     $synced[$post_ID] = $data;
                     unset($pending[$post_ID]);
+                    continue;
                 }
             } catch (\Exception $e) {
             }
+
+            // Retry later without blocking the remaining pages in the queue.
+            unset($pending[$post_ID]);
+            $pending[$post_ID] = $data;
+            if (get_option(self::$pluginAgentUnavailableKey) || get_option(self::$pluginPagesSyncBlockedUntilKey) > time()) {
+                break;
+            }
         }
 
-        update_option(self::$pluginSyncedPagesKey, json_encode($synced));
-        update_option(self::$pluginPendingSyncKey, json_encode($pending));
+        if ($this->getAgentID() === $agentId) {
+            if (get_option(self::$pluginSyncedPagesKey) === $synced_option) {
+                update_option(self::$pluginSyncedPagesKey, wp_json_encode($synced));
+            }
+            if (get_option(self::$pluginPendingSyncKey) === $pending_option) {
+                update_option(self::$pluginPendingSyncKey, wp_json_encode($pending));
+            }
+        }
 
         return true;
     }

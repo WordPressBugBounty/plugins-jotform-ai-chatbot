@@ -1,7 +1,7 @@
 import { takeEvery } from 'redux-saga/effects';
 
 import {
-  apiUsePlatformAgent, getAIAgentsLimitExceeded, getPlatformAgent, updateAgent, updateAgentProperty
+  apiUsePlatformAgent, getAIAgentsLimitExceeded, getPlatformAgent, interactWithPlatform, saveAgentId, updateAgent, updateAgentProperty
 } from '../../api';
 import { generatePromiseActionType } from '../actionTypes';
 import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
@@ -200,14 +200,58 @@ export const agentActionCreators = {
   })
 };
 
-const readPlatformAgent = async (data, apiKey, shouldSkipFetch) => {
+const saveTrainingConnection = async (result, autoTraining) => {
+  if (!autoTraining || !result?.agentID) return result;
+
+  try {
+    const { data } = await saveAgentId(result.agentID, autoTraining);
+    const savedAutoTraining = data?.PLATFORM_AUTO_TRAINING;
+    if (savedAutoTraining?.agentId !== result.agentID || savedAutoTraining.enabled !== autoTraining.enabled
+      || savedAutoTraining.scope !== autoTraining.scope) {
+      throw new Error('Automatic training setting was not saved');
+    }
+    return { ...result, savedAutoTraining };
+  } catch (error) {
+    throw Object.assign(new Error('Unable to save the chatbot connection', { cause: error }), {
+      trainingAgentId: result.agentID
+    });
+  }
+};
+
+const usePlatformAgent = async (data, apiKey, { autoTraining } = {}) => {
+  if (!autoTraining) return apiUsePlatformAgent(data, apiKey);
+
+  let validatedTraining;
+  try {
+    const response = await interactWithPlatform({
+      action: 'validateAutoTraining',
+      autoTraining: JSON.stringify(autoTraining)
+    });
+    validatedTraining = response?.data?.autoTraining;
+    if (!validatedTraining) throw new Error('Automatic training setting was not validated');
+  } catch (error) {
+    throw Object.assign(new Error('Unable to validate automatic training', { cause: error }), {
+      trainingValidationFailed: true
+    });
+  }
+
+  // WordPress cron rechecks the selected public URLs before each crawl.
+  const result = await apiUsePlatformAgent({ ...data, pageContents: { pages: [] }, knowledgeBase: [] }, apiKey);
+  if (!result?.agentID) throw new Error('Chatbot connection was not returned');
+  return saveTrainingConnection(result, validatedTraining);
+};
+
+const readPlatformAgent = async (data, apiKey, shouldSkipFetch, _step, autoTraining) => {
   if (shouldSkipFetch) return { content: false };
   const result = await getPlatformAgent(data, apiKey);
   // Older servers report a missing connection as a successful false response.
   if (data.agentID && (result === false || result?.content === false)) {
     throw Object.assign(new Error('Connected agent unavailable'), { response: { status: 404 } });
   }
-  return result;
+  if (autoTraining && result?.agentID !== data.agentID) {
+    throw new Error('Chatbot connection does not match the training preference');
+  }
+  return saveTrainingConnection(result, autoTraining);
 };
 
 const agentRequests = {
@@ -226,7 +270,7 @@ const agentRequests = {
     uiActionCreators.checkAIChatbotLimitsSuccess,
     uiActionCreators.checkAIChatbotLimitsError
   ]),
-  connectPlatformAgent: defineRequest('agent/connectPlatformAgent', (data, apiKey) => apiUsePlatformAgent(data, apiKey), [
+  connectPlatformAgent: defineRequest('agent/connectPlatformAgent', usePlatformAgent, [
     uiActionCreators.usePlatformAgentRequest,
     uiActionCreators.usePlatformAgentSuccess,
     uiActionCreators.usePlatformAgentError

@@ -6,6 +6,18 @@ import { ALL_TEXTS, DYNAMIC_TEXTS, TRAIN_TYPES } from '../../constants';
 import { buildSearchText, scoreItem, tokenizeQuery } from '../../utils';
 import MaterialListItem from './MaterialListItem';
 
+// Crawled material URLs may omit the trailing slash in WordPress permalinks.
+const normalizeTrainingURL = value => {
+  try {
+    const url = new URL(value);
+    url.pathname = url.pathname.replace(/\/+$/, '');
+    url.hash = '';
+    return url.href;
+  } catch {
+    return null;
+  }
+};
+
 // Tighter, size-independent threshold (and/or keep top-k)
 const filterMaterials = (
   materials,
@@ -62,12 +74,14 @@ const filterMaterials = (
 
 const MaterialList = ({
   materials,
+  autoTrainingUrls = [],
   materialTypeFilter,
   materialStatusFilter,
   searchText,
   onEditClick,
   onDeleteClick
 }) => {
+  const autoTrainingURLSet = new Set(autoTrainingUrls.map(normalizeTrainingURL).filter(Boolean));
   const deferredSearch = useDeferredValue(searchText);
   const filteredMaterials = useMemo(() => (
     filterMaterials(materials, deferredSearch, materialStatusFilter, materialTypeFilter)
@@ -77,7 +91,13 @@ const MaterialList = ({
     <div className='jfMaterialList'>
       <p className='sr-only' role='status'>{DYNAMIC_TEXTS.KNOWLEDGE_RESULT_COUNT(filteredMaterials.length)}</p>
       {filteredMaterials.map(material => (
-        <MaterialListItem key={material.uuid} material={material} onEditClick={onEditClick} onDeleteClick={onDeleteClick} />
+        <MaterialListItem
+          key={material.uuid}
+          material={material}
+          isAutoTraining={material.type === 'URL' && autoTrainingURLSet.has(normalizeTrainingURL(material.meta?.url))}
+          onEditClick={onEditClick}
+          onDeleteClick={onDeleteClick}
+        />
       ))}
       {filteredMaterials.length === 0 && (
         <div className='jfMaterialList--no-result'>
@@ -96,6 +116,7 @@ export default MaterialList;
 
 MaterialList.propTypes = {
   materials: array.isRequired,
+  autoTrainingUrls: array,
   materialTypeFilter: string.isRequired,
   materialStatusFilter: string.isRequired,
   searchText: string.isRequired,

@@ -1,5 +1,10 @@
 *** Jotform AI Chatbot Changelog ***
 
+2026-12-04 - version 3.9.2
+* Added - Turn automatic website training on or off during setup and from the Knowledge Base.
+* Added - Browse, search, and select public WordPress pages and posts for automatic training.
+* Updated - Save training content selections and keep automatic updates within the selected content.
+
 2026-12-01 - version 3.9.1
 * Updated - Add keyboard navigation between conversation messages, with visible focus and screen reader labels.
 * Fixed - Keep keyboard focus rings visible in the agent picker.

@@ -32,7 +32,8 @@
       outline: 2px solid var(--jfv-navy-700);
       outline-offset: 2px;
     }
-    &:disabled + .chatbot-toggle--slider {
+    &:disabled + .chatbot-toggle--slider,
+    &[aria-disabled='true'] + .chatbot-toggle--slider {
       opacity: 0.4;
       cursor: not-allowed;
     }
