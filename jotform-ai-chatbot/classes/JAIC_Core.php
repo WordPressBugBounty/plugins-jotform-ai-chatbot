@@ -681,6 +681,28 @@ class JAIC_Core {
             }
         }
 
+        if ($optionKey === 'apiKey|enterpriseDomain') {
+            $credentials = explode($separator, $optionValue);
+            if (count($credentials) !== 2 || !preg_match('/\A[a-z0-9_-]+\z/i', $credentials[0]) || $credentials[0] === '0'
+                || ($credentials[1] !== '' && !preg_match('/\A([a-z0-9-]+\.)+[a-z]{2,}\z/i', $credentials[1]))) {
+                JAIC_Request::responseJSON(400, ['message' => 'Invalid Jotform credentials.']);
+                return;
+            }
+
+            // Save the key and its domain together before selecting an API host.
+            $options = json_decode(get_option(self::$pluginOptionKey) ?: '[]', true) ?: [];
+            [$options['apiKey'], $options['enterpriseDomain']] = $credentials;
+            $savedOptions = wp_json_encode($options);
+            if (!update_option(self::$pluginOptionKey, $savedOptions) && get_option(self::$pluginOptionKey) !== $savedOptions) {
+                JAIC_Request::responseJSON(500, ['message' => 'Unable to save the Jotform connection.']);
+                return;
+            }
+            $this->setServiceURLs(true);
+            $this->clearWPCaches();
+            JAIC_Request::responseJSON(200, ['message' => 'Jotform connection saved.']);
+            return;
+        }
+
         $optionKeys = strstr($optionKey, $separator) ? explode($separator, $optionKey) : [$optionKey];
         $optionValues = strstr($optionValue, $separator) ? explode($separator, $optionValue) : [$optionValue];
 

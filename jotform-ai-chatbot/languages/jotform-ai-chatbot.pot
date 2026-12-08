@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: 2026-12-04T11:58:15+00:00\n"
-"Project-Id-Version: Jotform - AI Chatbot 3.9.2\n"
+"Project-Id-Version: Jotform - AI Chatbot 3.9.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wordpress-ai-chatbot-plugin\n"
 "X-Domain: jotform-ai-chatbot\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -334,6 +334,41 @@ msgstr[1] ""
 #: lib/app/app.js:1
 #: src/constants/texts.js:5
 msgid "Let's start"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:6
+msgid "Sign in with Jotform"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:7
+msgid "Sign in with Jotform Enterprise"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:8
+msgid "Enterprise sign-in domain"
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:9
+msgid "Enter a valid HTTPS enterprise domain."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:10
+msgid "Finish signing in and allow access in the Jotform window."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:11
+msgid "Allow pop-ups for this site, then try again."
+msgstr ""
+
+#: lib/app/app.js:1
+#: src/constants/texts.js:12
+msgid "Could not connect to Jotform. Please try again."
 msgstr ""
 
 #: lib/app/app.js:1

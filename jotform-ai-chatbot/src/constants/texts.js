@@ -3,6 +3,13 @@ const { __ = f => f } = window.wp?.i18n || {};
 
 export const ALL_TEXTS = {
   LETS_START: __("Let's start", 'jotform-ai-chatbot'),
+  JOTFORM_SIGN_IN: __('Sign in with Jotform', 'jotform-ai-chatbot'),
+  JOTFORM_ENTERPRISE_SIGN_IN: __('Sign in with Jotform Enterprise', 'jotform-ai-chatbot'),
+  ENTERPRISE_DOMAIN: __('Enterprise sign-in domain', 'jotform-ai-chatbot'),
+  INVALID_ENTERPRISE_DOMAIN: __('Enter a valid HTTPS enterprise domain.', 'jotform-ai-chatbot'),
+  JOTFORM_LOGIN_POPUP_OPEN: __('Finish signing in and allow access in the Jotform window.', 'jotform-ai-chatbot'),
+  JOTFORM_LOGIN_POPUP_BLOCKED: __('Allow pop-ups for this site, then try again.', 'jotform-ai-chatbot'),
+  COULD_NOT_CONNECT_JOTFORM: __('Could not connect to Jotform. Please try again.', 'jotform-ai-chatbot'),
   BACK: __('Back', 'jotform-ai-chatbot'),
   NEXT: __('Next', 'jotform-ai-chatbot'),
   READ_TO_BUILD_YOUR_AI: __('Ready to build your AI Chatbot?', 'jotform-ai-chatbot'),

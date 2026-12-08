@@ -6,9 +6,8 @@ import { interactWithPlatform, reinitializeRequestLayer } from '../../api';
 import { initializePlatformLayer } from '../../api/platformLayerSingleton';
 import { EU_PROVIDER_API_URL, EU_PROVIDER_URL } from '../../constants';
 import {
-  awaitFor, cleanParams, createEmbed, platformSettings as platformSettingsSingleton, removeStepFromQueryParams, toggleSettingsItems
+  cleanParams, createEmbed, platformSettings as platformSettingsSingleton, removeStepFromQueryParams
 } from '../../utils';
-import { consumeLoginState, LOGIN_STATE_PARAM } from '../../utils/loginState';
 import { generatePromiseActionType } from '../actionTypes';
 import { defineRequest, requestActions, watchRequests } from '../sagaRequest';
 import {
@@ -24,7 +23,6 @@ const SAVE_PROVIDER_API_KEY = generatePromiseActionType('SAVE_PROVIDER_API_KEY')
 const BOOTSTRAP_PLATFORM = 'platform/BOOTSTRAP';
 const SET_IS_PUBLISHED = 'SET_IS_PUBLISHED';
 const SET_PLATFORM_SETTINGS = 'SET_PLATFORM_SETTINGS';
-const UNAUTHORIZED_API_KEY = 'UNAUTHORIZED_API_KEY';
 
 export const defaultAutoTrainingDraft = { enabled: true, scope: 'all', ids: [] };
 const SET_AUTO_TRAINING_DRAFT = 'SET_AUTO_TRAINING_DRAFT';
@@ -41,8 +39,7 @@ export const platformInitialState = {
   platformSettings: { ...platformSettingsSingleton },
   isPublished: false,
   errorMessage: '',
-  isLogoutLoading: false,
-  isUnauthorizedApiKey: false // form users
+  isLogoutLoading: false
 };
 
 // Platform slice reducer
@@ -198,8 +195,6 @@ export const platformReducer = (state = platformInitialState, action = {}) => {
 
     case LOGOUT_FROM_JOTFORM.ERROR:
       return { ...state, isLogoutLoading: false };
-    case UNAUTHORIZED_API_KEY:
-      return { ...state, isUnauthorizedApiKey: action.payload.isUnauthorizedApiKey };
 
     default:
       return state;
@@ -306,11 +301,6 @@ export const platformActionCreators = {
   logoutFromJotformError: result => ({
     type: LOGOUT_FROM_JOTFORM.ERROR,
     payload: { result }
-  }),
-
-  setUnauthorizedApiKey: (isUnauthorizedApiKey) => ({
-    type: UNAUTHORIZED_API_KEY,
-    payload: { isUnauthorizedApiKey }
   })
 };
 
@@ -461,47 +451,13 @@ const platformRequests = {
   ])
 };
 
-const oauthCallbackParams = ['code', 'domain', LOGIN_STATE_PARAM];
-
-function* rejectOAuthCallback() {
-  yield call(cleanParams, oauthCallbackParams);
-  yield put(platformActionCreators.setUnauthorizedApiKey(true));
-}
-
-function* saveOAuthCredentials() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get('code');
-  if (!code) return;
-
-  if (!consumeLoginState(params.get(LOGIN_STATE_PARAM)) || code === '0') {
-    yield* rejectOAuthCallback();
-    return;
-  }
-
-  let payload = { key: 'apiKey', value: code };
-  try {
-    if (code.includes('|')) throw new Error('Invalid API key');
-    if (params.get('domain')) {
-      const domain = new URL(params.get('domain'));
-      if (domain.protocol !== 'https:' || domain.username || domain.password) throw new Error('Invalid domain');
-      payload = { key: 'apiKey|enterpriseDomain', value: `${code}|${domain.hostname}` };
-    }
-  } catch {
-    yield* rejectOAuthCallback();
-    return;
-  }
-
-  yield call(platformRequests.savePlatformSetting.run, { action: 'update', ...payload });
-  yield call(awaitFor, 1000);
-  yield call(toggleSettingsItems, { action: 'show' });
-  yield call(cleanParams, oauthCallbackParams);
-}
-
 function* bootstrapPlatform({ payload: fields }) {
+  if (new URLSearchParams(window.location.search).has('code')) {
+    yield call(cleanParams, ['code', 'domain', 'jaic_login_state']);
+  }
   Object.assign(platformSettingsSingleton, fields);
   yield call(initializePlatformLayer, fields.PLATFORM_API_URL);
   yield put(platformActionCreators.setPlatformSettings({ ...platformSettingsSingleton }));
-  yield call(saveOAuthCredentials);
   yield call(platformRequests.loadPlatformSettings.run, { action: 'createSettings' });
 }
 

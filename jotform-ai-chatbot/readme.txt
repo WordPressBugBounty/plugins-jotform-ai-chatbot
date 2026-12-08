@@ -5,7 +5,7 @@ Tags: AI, chatbot, chatGPT, helpdesk, live chat
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.9.2
+Stable tag: 3.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -179,6 +179,9 @@ See [the Jotform AI Chatbot WordPress Plugin support page](https://wordpress.org
 5. How It Works
 
 == Changelog ==
+= 3.9.3 (2026-12-08) =
+* Updated - Improved the login flow.
+
 = 3.9.2 (2026-12-04) =
 * Added - Turn automatic website training on or off during setup and from the Knowledge Base.
 * Added - Browse, search, and select public WordPress pages and posts for automatic training.

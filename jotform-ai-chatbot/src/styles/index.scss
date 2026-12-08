@@ -2920,6 +2920,37 @@
     .lets-start {
       margin-top: 16px;
     }
+    &--connection {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      text-align: left;
+      gap: 8px;
+      margin-top: 16px;
+      input {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .lets-start,
+      .enterprise-sign-in {
+        align-self: center;
+      }
+      .enterprise-sign-in {
+        --jf-button-text: var(--jfv-navy-300);
+        outline: none;
+        transition: color 150ms;
+
+        &:hover {
+          --jf-button-text: var(--jfv-navy-400);
+          background: transparent;
+        }
+
+        &:focus-visible {
+          box-shadow: none;
+          text-decoration: underline;
+        }
+      }
+    }
     &--logo {
       margin-bottom: 16px;
       display: flex;
