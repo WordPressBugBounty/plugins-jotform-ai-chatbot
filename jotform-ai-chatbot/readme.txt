@@ -1,11 +1,11 @@
-=== Jotform - AI Chatbot ===
+=== AI Chatbot by Jotform ===
 
 Contributors: Jotform
 Tags: AI, chatbot, chatGPT, helpdesk, live chat
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.9.3
+Stable tag: 3.9.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -179,6 +179,9 @@ See [the Jotform AI Chatbot WordPress Plugin support page](https://wordpress.org
 5. How It Works
 
 == Changelog ==
+= 3.9.4 (2026-12-09) =
+* Updated - Renamed the plugin to AI Chatbot by Jotform.
+
 = 3.9.3 (2026-12-08) =
 * Updated - Improved the login flow.
 

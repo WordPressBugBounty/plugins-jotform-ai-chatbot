@@ -1,4 +1,7 @@
-*** Jotform AI Chatbot Changelog ***
+*** AI Chatbot by Jotform Changelog ***
+
+2026-12-09 - version 3.9.4
+* Updated - Renamed the plugin to AI Chatbot by Jotform.
 
 2026-12-08 - version 3.9.3
 * Updated - Improved the login flow.

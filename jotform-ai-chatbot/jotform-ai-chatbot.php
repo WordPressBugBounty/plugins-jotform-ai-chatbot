@@ -1,13 +1,13 @@
 <?php
 
 /**
-* Plugin Name: Jotform - AI Chatbot
+* Plugin Name: AI Chatbot by Jotform
 * Plugin URI: http://wordpress.org/plugins/jotform-ai-chatbot/
 * Description: AI chatbot that automates support, answers FAQs, drives WooCommerce sales, generates leads, and boosts engagement — easy setup, no coding!
 * Author: Jotform
 * License: GPLv2 or later
 * License URI: https://www.gnu.org/licenses/gpl-2.0.html
-* Version: 3.9.3
+* Version: 3.9.4
 * Requires at least: 6.6
 * Author URI: https://www.jotform.com/
 * Text Domain: jotform-ai-chatbot
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants for main file, directory path, and URL
-define('JAIC_PLUGIN_VERSION', '3.9.3');
+define('JAIC_PLUGIN_VERSION', '3.9.4');
 define('JAIC_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('JAIC_PLUGIN_URL', plugin_dir_url(__FILE__));
 
